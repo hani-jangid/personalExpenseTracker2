@@ -1,10 +1,11 @@
 import { useEffect, useMemo, useState } from "react";
 import { NavLink, Navigate, Route, Routes, useLocation } from "react-router-dom";
-import { LayoutDashboard, ArrowDownLeft, ArrowUpRight, ReceiptText, Tags, Wallet, Menu, X } from "lucide-react";
+import { LayoutDashboard, ArrowDownLeft, ArrowUpRight, ReceiptText, Tags, Wallet, Menu, X, UserCircle } from "lucide-react";
 import Dashboard from "./pages/Dashboard";
 import Transactions from "./pages/Transactions";
 import TransactionForm from "./pages/TransactionForm";
 import Categories from "./pages/Categories";
+import Auth from "./pages/Auth";
 
 const initialTransactions = [
   { id: 1, type: "income", title: "Monthly salary", amount: 35000, category: "Salary", date: "2026-11-01", description: "November salary" },
@@ -53,7 +54,14 @@ export default function App() {
       <div className="nav-caption">WORKSPACE</div>
       <nav>{navItems.map(({to,label,icon:Icon,end}) => <NavLink key={to} to={to} end={end} className={({isActive}) => `nav-link ${isActive ? "active" : ""}`}><Icon size={19}/><span>{label}</span></NavLink>)}</nav>
       <div className="sidebar-note"><div className="note-icon"><Wallet size={18}/></div><strong>Stay on top of money</strong><p>Track every rupee. Make better decisions.</p></div>
-      <div className="sidebar-footer"><span className="avatar">U</span><div><strong>My Account</strong><small>Personal workspace</small></div></div>
+      <NavLink to="/account" className="sidebar-footer">
+  <span className="avatar">U</span>
+  <div>
+    <strong>My Account</strong>
+    <small>Personal workspace</small>
+  </div>
+  <UserCircle size={20} />
+</NavLink>
     </aside>
     <main className="main-area">
       <header className="topbar"><button className="menu-button" onClick={() => setMobileOpen(true)}><Menu/></button><div className="breadcrumb">Workspace <span>/</span> <strong>{navItems.find(n => n.to === location.pathname)?.label || (location.pathname.startsWith("/edit") ? "Edit transaction" : "Overview")}</strong></div><div className="topbar-right"><span className="today-label">{new Date().toLocaleDateString("en-IN",{weekday:"short",day:"numeric",month:"short",year:"numeric"})}</span><span className="avatar">U</span></div></header>
@@ -66,6 +74,7 @@ export default function App() {
           <Route path="/edit/:id" element={<TransactionForm categories={categories} transactions={transactions} setTransactions={setTransactions}/>}/>
           <Route path="/categories" element={<Categories categories={categories} setCategories={setCategories}/>}/>
           <Route path="*" element={<Navigate to="/" replace/>}/>
+          <Route path="/account" element={<Auth />} />
         </Routes>
       </div>
       <footer className="app-footer">Personal Expense Tracker <span>•</span> Your finances, made simple</footer>
