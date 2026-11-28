@@ -1,122 +1,74 @@
-import { useState } from 'react'
-import heroImg from './assets/hero.png'
-import reactLogo from './assets/react.svg'
-import viteLogo from './assets/vite.svg'
-import './App.css'
+import { useEffect, useMemo, useState } from "react";
+import { NavLink, Navigate, Route, Routes, useLocation } from "react-router-dom";
+import { LayoutDashboard, ArrowDownLeft, ArrowUpRight, ReceiptText, Tags, Wallet, Menu, X } from "lucide-react";
+import Dashboard from "./pages/Dashboard";
+import Transactions from "./pages/Transactions";
+import TransactionForm from "./pages/TransactionForm";
+import Categories from "./pages/Categories";
 
-function App() {
-  const [count, setCount] = useState(0)
+const initialTransactions = [
+  { id: 1, type: "income", title: "Monthly salary", amount: 35000, category: "Salary", date: "2026-11-01", description: "November salary" },
+  { id: 2, type: "expense", title: "Groceries", amount: 2450, category: "Food", date: "2026-11-04", description: "Weekly groceries" },
+  { id: 3, type: "expense", title: "Electricity bill", amount: 1200, category: "Bills", date: "2026-11-08", description: "Monthly electricity bill" },
+  { id: 4, type: "income", title: "Freelance work", amount: 5000, category: "Freelance", date: "2026-11-12", description: "Website project" }
+];
+const defaultCategories = {
+  income: ["Salary", "Freelance", "Business", "Gift", "Other"],
+  expense: ["Food", "Transport", "Shopping", "Bills", "Health", "Education", "Entertainment", "Other"]
+};
 
-  return (
-    <>
-      <section id="center">
-        <div className="hero">
-          <img src={heroImg} className="base" width="170" height="179" alt="" />
-          <img src={reactLogo} className="framework" alt="React logo" />
-          <img src={viteLogo} className="vite" alt="Vite logo" />
-        </div>
-        <div>
-          <h1>Get started</h1>
-          <p>
-            Edit <code>src/App.jsx</code> and save to test <code>HMR</code>
-          </p>
-        </div>
-        <button
-          type="button"
-          className="counter"
-          onClick={() => setCount((count) => count + 1)}
-        >
-          Count is {count}
-        </button>
-      </section>
-
-      <div className="ticks"></div>
-
-      <section id="next-steps">
-        <div id="docs">
-          <svg className="icon" role="presentation" aria-hidden="true">
-            <use href="/icons.svg#documentation-icon"></use>
-          </svg>
-          <h2>Documentation</h2>
-          <p>Your questions, answered</p>
-          <ul>
-            <li>
-              <a href="https://vite.dev/" target="_blank">
-                <img className="logo" src={viteLogo} alt="" />
-                Explore Vite
-              </a>
-            </li>
-            <li>
-              <a href="https://react.dev/" target="_blank">
-                <img className="button-icon" src={reactLogo} alt="" />
-                Learn more
-              </a>
-            </li>
-          </ul>
-        </div>
-        <div id="social">
-          <svg className="icon" role="presentation" aria-hidden="true">
-            <use href="/icons.svg#social-icon"></use>
-          </svg>
-          <h2>Connect with us</h2>
-          <p>Join the Vite community</p>
-          <ul>
-            <li>
-              <a href="https://github.com/vitejs/vite" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#github-icon"></use>
-                </svg>
-                GitHub
-              </a>
-            </li>
-            <li>
-              <a href="https://chat.vite.dev/" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#discord-icon"></use>
-                </svg>
-                Discord
-              </a>
-            </li>
-            <li>
-              <a href="https://x.com/vite_js" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#x-icon"></use>
-                </svg>
-                X.com
-              </a>
-            </li>
-            <li>
-              <a href="https://bsky.app/profile/vite.dev" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#bluesky-icon"></use>
-                </svg>
-                Bluesky
-              </a>
-            </li>
-          </ul>
-        </div>
-      </section>
-
-      <div className="ticks"></div>
-      <section id="spacer"></section>
-    </>
-  )
+function readStorage(key, fallback) {
+  try { const value = localStorage.getItem(key); return value ? JSON.parse(value) : fallback; }
+  catch { return fallback; }
 }
 
-export default App
+export default function App() {
+  const [transactions, setTransactions] = useState(() => readStorage("pet_transactions", initialTransactions));
+  const [categories, setCategories] = useState(() => readStorage("pet_categories", defaultCategories));
+  const [mobileOpen, setMobileOpen] = useState(false);
+  const location = useLocation();
+
+  useEffect(() => localStorage.setItem("pet_transactions", JSON.stringify(transactions)), [transactions]);
+  useEffect(() => localStorage.setItem("pet_categories", JSON.stringify(categories)), [categories]);
+  useEffect(() => setMobileOpen(false), [location.pathname]);
+
+  const totals = useMemo(() => {
+    const income = transactions.filter(t => t.type === "income").reduce((s, t) => s + Number(t.amount), 0);
+    const expense = transactions.filter(t => t.type === "expense").reduce((s, t) => s + Number(t.amount), 0);
+    return { income, expense, balance: income - expense };
+  }, [transactions]);
+
+  const navItems = [
+    { to: "/", label: "Dashboard", icon: LayoutDashboard, end: true },
+    { to: "/transactions", label: "Transactions", icon: ReceiptText },
+    { to: "/add-income", label: "Add income", icon: ArrowDownLeft },
+    { to: "/add-expense", label: "Add expense", icon: ArrowUpRight },
+    { to: "/categories", label: "Categories", icon: Tags }
+  ];
+
+  return <div className="app-shell">
+    {mobileOpen && <button className="mobile-backdrop" aria-label="Close menu" onClick={() => setMobileOpen(false)} />}
+    <aside className={`sidebar ${mobileOpen ? "sidebar-open" : ""}`}>
+      <div className="brand"><div className="brand-icon"><Wallet size={21}/></div><div><strong>PennyWise</strong><small>PERSONAL FINANCE</small></div><button className="close-menu" onClick={() => setMobileOpen(false)}><X/></button></div>
+      <div className="nav-caption">WORKSPACE</div>
+      <nav>{navItems.map(({to,label,icon:Icon,end}) => <NavLink key={to} to={to} end={end} className={({isActive}) => `nav-link ${isActive ? "active" : ""}`}><Icon size={19}/><span>{label}</span></NavLink>)}</nav>
+      <div className="sidebar-note"><div className="note-icon"><Wallet size={18}/></div><strong>Stay on top of money</strong><p>Track every rupee. Make better decisions.</p></div>
+      <div className="sidebar-footer"><span className="avatar">U</span><div><strong>My Account</strong><small>Personal workspace</small></div></div>
+    </aside>
+    <main className="main-area">
+      <header className="topbar"><button className="menu-button" onClick={() => setMobileOpen(true)}><Menu/></button><div className="breadcrumb">Workspace <span>/</span> <strong>{navItems.find(n => n.to === location.pathname)?.label || (location.pathname.startsWith("/edit") ? "Edit transaction" : "Overview")}</strong></div><div className="topbar-right"><span className="today-label">{new Date().toLocaleDateString("en-IN",{weekday:"short",day:"numeric",month:"short",year:"numeric"})}</span><span className="avatar">U</span></div></header>
+      <div className="page-container">
+        <Routes>
+          <Route path="/" element={<Dashboard transactions={transactions} totals={totals}/>}/>
+          <Route path="/transactions" element={<Transactions transactions={transactions} setTransactions={setTransactions}/>}/>
+          <Route path="/add-income" element={<TransactionForm type="income" categories={categories} setTransactions={setTransactions}/>}/>
+          <Route path="/add-expense" element={<TransactionForm type="expense" categories={categories} setTransactions={setTransactions}/>}/>
+          <Route path="/edit/:id" element={<TransactionForm categories={categories} transactions={transactions} setTransactions={setTransactions}/>}/>
+          <Route path="/categories" element={<Categories categories={categories} setCategories={setCategories}/>}/>
+          <Route path="*" element={<Navigate to="/" replace/>}/>
+        </Routes>
+      </div>
+      <footer className="app-footer">Personal Expense Tracker <span>•</span> Your finances, made simple</footer>
+    </main>
+  </div>;
+}
