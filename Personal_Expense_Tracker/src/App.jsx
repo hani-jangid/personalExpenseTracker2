@@ -51,7 +51,38 @@ export default function App() {
   return <div className="app-shell">
     {mobileOpen && <button className="mobile-backdrop" aria-label="Close menu" onClick={() => setMobileOpen(false)} />}
     <aside className={`sidebar ${mobileOpen ? "sidebar-open" : ""}`}>
-      <div className="brand"><div className="brand-icon"><Wallet size={21}/></div><div><strong>PennyWise</strong><small>PERSONAL FINANCE</small></div><button className="close-menu" onClick={() => setMobileOpen(false)}><X/></button></div>
+      
+<div className="brand">
+  <NavLink
+    to="/"
+    onClick={() => setMobileOpen(false)}
+    style={{
+      display: "flex",
+      alignItems: "center",
+      gap: "10px",
+      textDecoration: "none",
+      color: "inherit",
+      cursor: "pointer"
+    }}
+  >
+    <div className="brand-icon">
+      <Wallet size={21}/>
+    </div>
+
+    <div>
+      <strong>PennyWise</strong>
+      <small>PERSONAL FINANCE</small>
+    </div>
+  </NavLink>
+
+  <button
+    className="close-menu"
+    onClick={() => setMobileOpen(false)}
+  >
+    <X/>
+  </button>
+</div>
+
       <div className="nav-caption">WORKSPACE</div>
       <nav>{navItems.map(({to,label,icon:Icon,end}) => <NavLink key={to} to={to} end={end} className={({isActive}) => `nav-link ${isActive ? "active" : ""}`}><Icon size={19}/><span>{label}</span></NavLink>)}</nav>
       <NavLink
