@@ -53,7 +53,20 @@ export default function App() {
       <div className="brand"><div className="brand-icon"><Wallet size={21}/></div><div><strong>PennyWise</strong><small>PERSONAL FINANCE</small></div><button className="close-menu" onClick={() => setMobileOpen(false)}><X/></button></div>
       <div className="nav-caption">WORKSPACE</div>
       <nav>{navItems.map(({to,label,icon:Icon,end}) => <NavLink key={to} to={to} end={end} className={({isActive}) => `nav-link ${isActive ? "active" : ""}`}><Icon size={19}/><span>{label}</span></NavLink>)}</nav>
-      <div className="sidebar-note"><div className="note-icon"><Wallet size={18}/></div><strong>Stay on top of money</strong><p>Track every rupee. Make better decisions.</p></div>
+      <NavLink
+  to="/guide"
+  className="sidebar-note"
+  style={{
+    display: "block",
+    textDecoration: "none",
+    color: "inherit",
+    cursor: "pointer"
+  }}
+>
+  <div className="note-icon"><Wallet size={18}/></div>
+  <strong>Stay on top of money</strong>
+  <p>Track every rupee. Make better decisions.</p>
+</NavLink>
       <NavLink to="/account" className="sidebar-footer">
   <span className="avatar">U</span>
   <div>
