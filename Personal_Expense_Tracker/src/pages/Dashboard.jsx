@@ -18,7 +18,7 @@ export default function Dashboard({transactions,totals}) {
         {topCategories.length ? <div className="category-bars">{topCategories.map(([name,value])=><div className="bar-item" key={name}><div className="bar-label"><strong>{name}</strong><span>{new Intl.NumberFormat("en-IN",{style:"currency",currency:"INR",maximumFractionDigits:0}).format(value)}</span></div><div className="bar-track"><div className="bar-fill" style={{width:`${value/max*100}%`}}/></div></div>)}</div> : <div className="small-empty">Your expense categories will appear here.</div>}
       </section>
     </div>
-    <<Link
+    <Link
   to="/budget"
   className="quick-tip"
   style={{
