@@ -6,6 +6,7 @@ import Transactions from "./pages/Transactions";
 import TransactionForm from "./pages/TransactionForm";
 import Categories from "./pages/Categories";
 import Auth from "./pages/Auth";
+import UserGuide from "./pages/UserGuide";
 
 const initialTransactions = [
   { id: 1, type: "income", title: "Monthly salary", amount: 35000, category: "Salary", date: "2026-11-01", description: "November salary" },
@@ -89,6 +90,7 @@ export default function App() {
           <Route path="/categories" element={<Categories categories={categories} setCategories={setCategories}/>}/>
           <Route path="*" element={<Navigate to="/" replace/>}/>
           <Route path="/account" element={<Auth />} />
+          <Route path="/guide" element={<UserGuide />} />
         </Routes>
       </div>
       <footer className="app-footer">Personal Expense Tracker <span>•</span> Your finances, made simple</footer>
