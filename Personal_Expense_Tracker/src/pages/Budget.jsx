@@ -10,27 +10,57 @@ import {
   CheckCircle
 } from "lucide-react";
 
+const API_URL = "http://127.0.0.1:8000/api/budget/";
+
 export default function Budget({ transactions }) {
   const navigate = useNavigate();
 
   const now = new Date();
+
   const monthKey = `${now.getFullYear()}-${String(
     now.getMonth() + 1
   ).padStart(2, "0")}`;
 
-  const [budget, setBudget] = useState(
-    () => Number(localStorage.getItem(`pet_budget_${monthKey}`)) || 0
-  );
+  const [budget, setBudget] = useState(0);
+  const [inputBudget, setInputBudget] = useState("");
+  const [loading, setLoading] = useState(true);
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState("");
+  const [message, setMessage] = useState("");
 
-  const [inputBudget, setInputBudget] = useState(String(budget));
-
+  // Load budget from Django API
   useEffect(() => {
-    localStorage.setItem(`pet_budget_${monthKey}`, String(budget));
-  }, [budget, monthKey]);
+    async function loadBudget() {
+      try {
+        const response = await fetch(
+          `${API_URL}?month=${monthKey}`
+        );
 
+        const data = await response.json();
+
+        if (!response.ok) {
+          throw new Error(data.error || "Unable to load budget.");
+        }
+
+        const amount = Number(data.amount) || 0;
+
+        setBudget(amount);
+        setInputBudget(amount ? String(amount) : "");
+      } catch (err) {
+        setError(err.message);
+      } finally {
+        setLoading(false);
+      }
+    }
+
+    loadBudget();
+  }, [monthKey]);
+
+  // Calculate monthly expenses
   const monthlyExpenses = transactions
     .filter((t) => {
       const date = new Date(`${t.date}T00:00:00`);
+
       return (
         t.type === "expense" &&
         date.getFullYear() === now.getFullYear() &&
@@ -40,22 +70,52 @@ export default function Budget({ transactions }) {
     .reduce((total, t) => total + Number(t.amount), 0);
 
   const remaining = budget - monthlyExpenses;
+
   const percentage =
     budget > 0 ? (monthlyExpenses / budget) * 100 : 0;
 
   const progress = Math.min(percentage, 100);
 
-  function saveBudget(e) {
+  // Save budget to Django API
+  async function saveBudget(e) {
     e.preventDefault();
 
     const value = Number(inputBudget);
 
     if (!Number.isFinite(value) || value <= 0) {
-      alert("Please enter a valid budget amount.");
+      setError("Please enter a valid budget amount.");
       return;
     }
 
-    setBudget(value);
+    setSaving(true);
+    setError("");
+    setMessage("");
+
+    try {
+      const response = await fetch(API_URL, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json"
+        },
+        body: JSON.stringify({
+          month: monthKey,
+          amount: value
+        })
+      });
+
+      const data = await response.json();
+
+      if (!response.ok) {
+        throw new Error(data.error || "Unable to save budget.");
+      }
+
+      setBudget(Number(data.amount));
+      setMessage("Budget saved successfully!");
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setSaving(false);
+    }
   }
 
   const formatMoney = (amount) =>
@@ -129,6 +189,7 @@ export default function Budget({ transactions }) {
 
           <button
             type="submit"
+            disabled={saving || loading}
             style={{
               padding: "13px 22px",
               background: "#4059d8",
@@ -139,9 +200,19 @@ export default function Budget({ transactions }) {
               fontWeight: "600"
             }}
           >
-            Save Budget
+            {saving ? "Saving..." : "Save Budget"}
           </button>
         </form>
+
+        {loading && <p>Loading budget...</p>}
+
+        {error && (
+          <p style={{ color: "#dc4444" }}>{error}</p>
+        )}
+
+        {message && (
+          <p style={{ color: "#16a36a" }}>{message}</p>
+        )}
       </div>
 
       <div
