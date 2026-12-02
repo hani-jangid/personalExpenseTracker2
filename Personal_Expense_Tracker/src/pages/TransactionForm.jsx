@@ -10,10 +10,53 @@ export default function TransactionForm({type:fixedType,categories,setTransactio
   useEffect(()=>{if(existing)setForm({...existing,amount:String(existing.amount)});else if(fixedType)setForm(f=>({...f,type:fixedType,category:categories[fixedType]?.[0]||""}));},[id,existing?.id,fixedType,categories]);
   const available=categories[form.type]||[];
   const change=e=>{const {name,value}=e.target;setForm(f=>({...f,[name]:value,...(name==="type"?{category:categories[value]?.[0]||""}:{})}));};
-  const submit=e=>{e.preventDefault();setError("");if(!form.title.trim()||!form.amount||Number(form.amount)<=0||!form.date||!form.category){setError("Please complete all required fields and enter an amount greater than zero.");return;}
-    const record={...form,id:editing?existing.id:Date.now(),amount:Number(form.amount),title:form.title.trim(),description:form.description.trim()};
-    setTransactions(prev=>editing?prev.map(t=>t.id===existing.id?record:t):[record,...prev]);navigate("/transactions");
+  const submit = async (e) => {
+  e.preventDefault();
+  setError("");
+
+  if (
+    !form.title.trim() ||
+    !form.amount ||
+    Number(form.amount) <= 0 ||
+    !form.date ||
+    !form.category
+  ) {
+    setError("Please complete all required fields and enter an amount greater than zero.");
+    return;
+  }
+
+  const record = {
+    type: form.type,
+    title: form.title.trim(),
+    amount: Number(form.amount),
+    category: form.category,
+    date: form.date,
+    description: form.description.trim()
   };
+
+  try {
+    const response = await fetch("http://127.0.0.1:8000/api/transactions/", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json"
+      },
+      body: JSON.stringify(record)
+    });
+
+    const data = await response.json();
+
+    if (!response.ok) {
+      throw new Error(data.error || "Unable to save transaction.");
+    }
+
+    setTransactions(prev => [ { ...record, id: data.id }, ...prev ]);
+    navigate("/transactions");
+
+  } catch (error) {
+    setError(error.message);
+  }
+};
+    
   if(editing&&!existing)return <div className="panel not-found"><h2>Transaction not found</h2><Link to="/transactions" className="text-link">Back to transactions</Link></div>;
   return <div className="page-content form-page"><div className="page-heading"><div><Link to="/transactions" className="back-link"><ArrowLeft size={16}/> Back to transactions</Link><div className="eyebrow">{editing?"UPDATE RECORD":"NEW RECORD"}</div><h1>{editing?"Edit transaction":fixedType==="income"?"Add income":"Add expense"}</h1><p>{editing?"Make changes to your transaction details.":"Enter the details below to keep your finances up to date."}</p></div></div>
     <form className="panel form-panel" onSubmit={submit}><div className="form-section-title"><span className="section-number">01</span><div><h2>Transaction details</h2><p>Fill in the information about this transaction.</p></div></div>

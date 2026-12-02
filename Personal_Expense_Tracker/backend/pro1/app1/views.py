@@ -5,7 +5,7 @@ import re
 from decimal import Decimal, InvalidOperation
 from django.http import JsonResponse
 from django.views.decorators.csrf import csrf_exempt
-from .models import Budget
+from .models import Budget, Transaction
 
 
 @csrf_exempt
@@ -73,3 +73,57 @@ def budget_api(request):
         {"error": "Method not allowed"},
         status=405
     )
+
+@csrf_exempt
+def transaction_api(request):
+
+    if request.method == "GET":
+        transactions = Transaction.objects.all().order_by("-date", "-id")
+
+        data = [
+            {
+                "id": t.id,
+                "type": t.type,
+                "title": t.title,
+                "amount": str(t.amount),
+                "category": t.category,
+                "date": t.date.isoformat(),
+                "description": t.description,
+            }
+            for t in transactions
+        ]
+
+        return JsonResponse(data, safe=False)
+
+    elif request.method == "POST":
+        try:
+            data = json.loads(request.body)
+
+            transaction = Transaction.objects.create(
+                type=data["type"],
+                title=data["title"],
+                amount=Decimal(str(data["amount"])),
+                category=data["category"],
+                date=data["date"],
+                description=data.get("description", "")
+            )
+
+            return JsonResponse({
+                "message": "Transaction saved successfully",
+                "id": transaction.id
+            }, status=201)
+
+        except (ValueError, TypeError, KeyError, InvalidOperation):
+            return JsonResponse(
+                {"error": "Invalid transaction details"},
+                status=400
+            )
+
+    return JsonResponse(
+        {"error": "Method not allowed"},
+        status=405
+    )
+
+
+
+

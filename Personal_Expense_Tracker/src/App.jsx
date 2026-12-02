@@ -26,12 +26,26 @@ function readStorage(key, fallback) {
 }
 
 export default function App() {
-  const [transactions, setTransactions] = useState(() => readStorage("pet_transactions", initialTransactions));
+  const [transactions, setTransactions] = useState([]);
   const [categories, setCategories] = useState(() => readStorage("pet_categories", defaultCategories));
   const [mobileOpen, setMobileOpen] = useState(false);
   const location = useLocation();
 
-  useEffect(() => localStorage.setItem("pet_transactions", JSON.stringify(transactions)), [transactions]);
+  useEffect(() => {
+  fetch("http://127.0.0.1:8000/api/transactions/")
+    .then(response => {
+      if (!response.ok) {
+        throw new Error("Failed to fetch transactions");
+      }
+      return response.json();
+    })
+    .then(data => {
+      setTransactions(data);
+    })
+    .catch(error => {
+      console.error("Transaction loading error:", error);
+    });
+}, []);
   useEffect(() => localStorage.setItem("pet_categories", JSON.stringify(categories)), [categories]);
   useEffect(() => setMobileOpen(false), [location.pathname]);
 
