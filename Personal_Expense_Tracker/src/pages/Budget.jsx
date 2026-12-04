@@ -10,7 +10,7 @@ import {
   CheckCircle
 } from "lucide-react";
 
-const API_URL = "http://127.0.0.1:8000/api/budget/";
+const API_URL = "http://localhost:8000/api/budget/";
 
 export default function Budget({ transactions }) {
   const navigate = useNavigate();
@@ -33,7 +33,10 @@ export default function Budget({ transactions }) {
     async function loadBudget() {
       try {
         const response = await fetch(
-          `${API_URL}?month=${monthKey}`
+          `${API_URL}?month=${monthKey}`,
+          {
+            credentials: "include"
+          }
         );
 
         const data = await response.json();
@@ -77,46 +80,61 @@ export default function Budget({ transactions }) {
   const progress = Math.min(percentage, 100);
 
   // Save budget to Django API
-  async function saveBudget(e) {
-    e.preventDefault();
+  
+async function saveBudget(e) {
+  e.preventDefault();
 
-    const value = Number(inputBudget);
+  const value = Number(inputBudget);
 
-    if (!Number.isFinite(value) || value <= 0) {
-      setError("Please enter a valid budget amount.");
-      return;
-    }
-
-    setSaving(true);
-    setError("");
-    setMessage("");
-
-    try {
-      const response = await fetch(API_URL, {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json"
-        },
-        body: JSON.stringify({
-          month: monthKey,
-          amount: value
-        })
-      });
-
-      const data = await response.json();
-
-      if (!response.ok) {
-        throw new Error(data.error || "Unable to save budget.");
-      }
-
-      setBudget(Number(data.amount));
-      setMessage("Budget saved successfully!");
-    } catch (err) {
-      setError(err.message);
-    } finally {
-      setSaving(false);
-    }
+  if (!Number.isFinite(value) || value <= 0) {
+    setError("Please enter a valid budget amount.");
+    return;
   }
+
+  setSaving(true);
+  setError("");
+  setMessage("");
+
+  try {
+    const csrfResponse = await fetch(
+      "http://localhost:8000/api/csrf/",
+      { credentials: "include" }
+    );
+
+    const csrfData = await csrfResponse.json();
+
+    if (!csrfResponse.ok) {
+      throw new Error("Unable to get CSRF token.");
+    }
+
+    const response = await fetch(API_URL, {
+      method: "POST",
+      credentials: "include",
+      headers: {
+        "Content-Type": "application/json",
+        "X-CSRFToken": csrfData.csrfToken
+      },
+      body: JSON.stringify({
+        month: monthKey,
+        amount: value
+      })
+    });
+
+    const data = await response.json();
+
+    if (!response.ok) {
+      throw new Error(data.error || "Unable to save budget.");
+    }
+
+    setBudget(Number(data.amount));
+    setMessage("Budget saved successfully!");
+
+  } catch (err) {
+    setError(err.message);
+  } finally {
+    setSaving(false);
+  }
+}
 
   const formatMoney = (amount) =>
     new Intl.NumberFormat("en-IN", {

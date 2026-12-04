@@ -7,10 +7,12 @@ export default function TransactionForm({type:fixedType,categories,setTransactio
   const existing=editing?transactions.find(t=>String(t.id)===id):null;
   const [form,setForm]=useState({type:fixedType||"expense",title:"",amount:"",category:"",date:new Date().toISOString().slice(0,10),description:""});
   const [error,setError]=useState("");
+  const [loading, setLoading] = useState(false);
   useEffect(()=>{if(existing)setForm({...existing,amount:String(existing.amount)});else if(fixedType)setForm(f=>({...f,type:fixedType,category:categories[fixedType]?.[0]||""}));},[id,existing?.id,fixedType,categories]);
   const available=categories[form.type]||[];
   const change=e=>{const {name,value}=e.target;setForm(f=>({...f,[name]:value,...(name==="type"?{category:categories[value]?.[0]||""}:{})}));};
-  const submit = async (e) => {
+  
+const submit = async (e) => {
   e.preventDefault();
   setError("");
 
@@ -34,14 +36,33 @@ export default function TransactionForm({type:fixedType,categories,setTransactio
     description: form.description.trim()
   };
 
+  setLoading(true);
   try {
-    const response = await fetch("http://127.0.0.1:8000/api/transactions/", {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json"
-      },
-      body: JSON.stringify(record)
-    });
+    // Get fresh CSRF token
+    const csrfResponse = await fetch(
+      "http://localhost:8000/api/csrf/",
+      { credentials: "include" }
+    );
+
+    const csrfData = await csrfResponse.json();
+
+    if (!csrfResponse.ok) {
+      throw new Error("Unable to get CSRF token.");
+    }
+
+    // Save transaction
+    const response = await fetch(
+      "http://localhost:8000/api/transactions/",
+      {
+        method: editing ? "PUT" : "POST",
+        credentials: "include",
+        headers: {
+          "Content-Type": "application/json",
+          "X-CSRFToken": csrfData.csrfToken
+        },
+        body: JSON.stringify(editing ? { ...record, id: Number(id) } : record)
+      }
+    );
 
     const data = await response.json();
 
@@ -49,13 +70,30 @@ export default function TransactionForm({type:fixedType,categories,setTransactio
       throw new Error(data.error || "Unable to save transaction.");
     }
 
-    setTransactions(prev => [ { ...record, id: data.id }, ...prev ]);
+    if (editing) {
+      setTransactions(prev =>
+        prev.map(t =>
+          String(t.id) === id
+            ? { ...record, id: Number(id) }
+            : t
+        )
+      );
+    } else {
+      setTransactions(prev => [
+        { ...record, id: data.id },
+        ...prev
+      ]);
+    }
+
     navigate("/transactions");
 
-  } catch (error) {
+    } catch (error) {
     setError(error.message);
+  } finally {
+    setLoading(false);
   }
 };
+
     
   if(editing&&!existing)return <div className="panel not-found"><h2>Transaction not found</h2><Link to="/transactions" className="text-link">Back to transactions</Link></div>;
   return <div className="page-content form-page"><div className="page-heading"><div><Link to="/transactions" className="back-link"><ArrowLeft size={16}/> Back to transactions</Link><div className="eyebrow">{editing?"UPDATE RECORD":"NEW RECORD"}</div><h1>{editing?"Edit transaction":fixedType==="income"?"Add income":"Add expense"}</h1><p>{editing?"Make changes to your transaction details.":"Enter the details below to keep your finances up to date."}</p></div></div>
@@ -68,7 +106,18 @@ export default function TransactionForm({type:fixedType,categories,setTransactio
         <label className="field full"><span>Description <small>(Optional)</small></span><textarea name="description" value={form.description} onChange={change} placeholder="Add a note about this transaction..." rows="3"/></label>
       </div>
       {error&&<div className="form-error">{error}</div>}
-      <div className="form-actions"><Link to="/transactions" className="button button-light">Cancel</Link><button className="button button-primary" type="submit"><Save size={17}/>{editing?"Save changes":"Save transaction"}</button></div>
+      <div className="form-actions"><Link to="/transactions" className="button button-light">Cancel</Link><button
+  className="button button-primary"
+  type="submit"
+  disabled={loading}
+>
+  <Save size={17}/>
+  {loading
+    ? "Saving..."
+    : editing
+      ? "Save changes"
+      : "Save transaction"}
+</button></div>
     </form>
   </div>;
 }

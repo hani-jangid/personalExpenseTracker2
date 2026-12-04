@@ -66,6 +66,7 @@ export default function Auth() {
       setMessage(data.message);
 
       if (isLogin) {
+        window.dispatchEvent(new Event("auth-changed"));
         navigate("/");
       } else {
         setIsLogin(true);

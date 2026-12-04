@@ -27,26 +27,79 @@ function readStorage(key, fallback) {
 
 export default function App() {
   const [transactions, setTransactions] = useState([]);
-  const [categories, setCategories] = useState(() => readStorage("pet_categories", defaultCategories));
+  const [categories, setCategories] = useState(defaultCategories);
   const [mobileOpen, setMobileOpen] = useState(false);
   const location = useLocation();
 
   useEffect(() => {
-  fetch("http://127.0.0.1:8000/api/transactions/")
-    .then(response => {
+  const loadTransactions = async () => {
+    try {
+      const response = await fetch(
+        "http://localhost:8000/api/transactions/",
+        { credentials: "include" }
+      );
+
+      if (response.status === 401) {
+        setTransactions([]);
+        return;
+      }
+
       if (!response.ok) {
         throw new Error("Failed to fetch transactions");
       }
-      return response.json();
-    })
-    .then(data => {
+
+      const data = await response.json();
       setTransactions(data);
-    })
-    .catch(error => {
+    } catch (error) {
       console.error("Transaction loading error:", error);
-    });
+    }
+  };
+
+  loadTransactions();
+
+  window.addEventListener("auth-changed", loadTransactions);
+
+  return () => {
+    window.removeEventListener("auth-changed", loadTransactions);
+  };
 }, []);
-  useEffect(() => localStorage.setItem("pet_categories", JSON.stringify(categories)), [categories]);
+  useEffect(() => {
+  const loadCategories = async () => {
+    try {
+      const response = await fetch(
+        "http://localhost:8000/api/categories/",
+        { credentials: "include" }
+      );
+
+      if (response.status === 401) {
+        setCategories(defaultCategories);
+        return;
+      }
+
+      if (!response.ok) {
+        throw new Error("Failed to fetch categories");
+      }
+
+      const data = await response.json();
+      setCategories({
+        income: data.income,
+        expense: data.expense
+      });
+    } catch (error) {
+      console.error("Category loading error:", error);
+    }
+  };
+
+  loadCategories();
+
+  window.addEventListener("auth-changed", loadCategories);
+
+  return () => {
+    window.removeEventListener("auth-changed", loadCategories);
+  };
+}, []);
+
+
   useEffect(() => setMobileOpen(false), [location.pathname]);
 
   const totals = useMemo(() => {
@@ -140,21 +193,29 @@ export default function App() {
   U
 </NavLink></div></header>
       <div className="page-container">
+        
         <Routes>
-          <Route path="/" element={<Dashboard transactions={transactions} totals={totals}/>}/>
-          <Route path="/transactions" element={<Transactions transactions={transactions} setTransactions={setTransactions}/>}/>
-          <Route path="/add-income" element={<TransactionForm type="income" categories={categories} setTransactions={setTransactions}/>}/>
-          <Route path="/add-expense" element={<TransactionForm type="expense" categories={categories} setTransactions={setTransactions}/>}/>
-          <Route path="/edit/:id" element={<TransactionForm categories={categories} transactions={transactions} setTransactions={setTransactions}/>}/>
-          <Route path="/categories" element={<Categories categories={categories} setCategories={setCategories}/>}/>
-          <Route path="*" element={<Navigate to="/" replace/>}/>
+          <Route path="/" element={<Dashboard transactions={transactions} totals={totals} />} />
+
+          <Route path="/transactions" element={<Transactions transactions={transactions} setTransactions={setTransactions} />} />
+
+          <Route path="/add-income" element={<TransactionForm type="income" categories={categories} setTransactions={setTransactions} />} />
+
+          <Route path="/add-expense" element={<TransactionForm type="expense" categories={categories} setTransactions={setTransactions} />} />
+
+          <Route path="/edit/:id" element={<TransactionForm categories={categories} transactions={transactions} setTransactions={setTransactions} />} />
+
+          <Route path="/categories" element={<Categories categories={categories} setCategories={setCategories} />} />
+
           <Route path="/account" element={<Auth />} />
+
           <Route path="/guide" element={<UserGuide />} />
-          <Route
-  path="/budget"
-  element={<Budget transactions={transactions} />}
-/>
+
+          <Route path="/budget" element={<Budget transactions={transactions} />} />
+
+          <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
+
       </div>
       <footer className="app-footer">Personal Expense Tracker <span>•</span> Your finances, made simple</footer>
     </main>

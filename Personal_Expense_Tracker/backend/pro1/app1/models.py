@@ -51,3 +51,34 @@ class Transaction(models.Model):
 
     def __str__(self):
         return f"{self.title} - {self.type}"
+
+
+
+class Category(models.Model):
+    TYPE_CHOICES = [
+        ('income', 'Income'),
+        ('expense', 'Expense'),
+    ]
+
+    user = models.ForeignKey(
+        User,
+        on_delete=models.CASCADE
+    )
+
+    type = models.CharField(
+        max_length=10,
+        choices=TYPE_CHOICES
+    )
+
+    name = models.CharField(max_length=100)
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(
+                fields=['user', 'type', 'name'],
+                name='unique_user_category'
+            )
+        ]
+
+    def __str__(self):
+        return f"{self.name} - {self.type}"

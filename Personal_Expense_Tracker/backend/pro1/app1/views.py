@@ -6,7 +6,7 @@ from decimal import Decimal, InvalidOperation
 from django.http import JsonResponse
 from django.utils.dateparse import parse_date
 
-from .models import Budget, Transaction
+from .models import Budget, Transaction, Category
 from django.contrib.auth.models import User
 from django.contrib.auth import authenticate, login, logout
 from django.views.decorators.http import require_http_methods
@@ -413,3 +413,171 @@ def logout_api(request):
     })
 
 
+
+@require_http_methods(["GET", "POST", "PUT", "DELETE"])
+def category_api(request):
+
+    if not request.user.is_authenticated:
+        return JsonResponse(
+            {"error": "Please login first."},
+            status=401
+        )
+
+    # GET: View all categories
+    if request.method == "GET":
+
+        defaults = {
+            "income": ["Salary", "Freelance", "Business", "Gift", "Other"],
+            "expense": [
+                "Food", "Transport", "Shopping", "Bills",
+                "Health", "Education", "Entertainment", "Other"
+            ]
+        }
+
+        for category_type, names in defaults.items():
+            for name in names:
+                Category.objects.get_or_create(
+                    user=request.user,
+                    type=category_type,
+                    name=name
+                )
+
+        income = list(
+            Category.objects.filter(
+                user=request.user,
+                type="income"
+            ).order_by("id").values("id", "name")
+        )
+
+        expense = list(
+            Category.objects.filter(
+                user=request.user,
+                type="expense"
+            ).order_by("id").values("id", "name")
+        )
+
+        return JsonResponse({
+            "income": income,
+            "expense": expense
+        })
+
+    # Read JSON data
+    try:
+        data = json.loads(request.body)
+    except (json.JSONDecodeError, ValueError, TypeError):
+        return JsonResponse(
+            {"error": "Invalid JSON data."},
+            status=400
+        )
+
+    # POST: Add category
+    if request.method == "POST":
+
+        category_type = data.get("type")
+        name = data.get("name", "").strip()
+
+        if category_type not in ["income", "expense"]:
+            return JsonResponse(
+                {"error": "Invalid category type."},
+                status=400
+            )
+
+        if not name:
+            return JsonResponse(
+                {"error": "Category name is required."},
+                status=400
+            )
+
+        if Category.objects.filter(
+            user=request.user,
+            type=category_type,
+            name__iexact=name
+        ).exists():
+            return JsonResponse(
+                {"error": "Category already exists."},
+                status=400
+            )
+
+        category = Category.objects.create(
+            user=request.user,
+            type=category_type,
+            name=name
+        )
+
+        return JsonResponse({
+            "message": "Category added successfully.",
+            "id": category.id,
+            "name": category.name,
+            "type": category.type
+        }, status=201)
+
+    # PUT: Edit category
+    if request.method == "PUT":
+
+        category_id = data.get("id")
+        name = data.get("name", "").strip()
+
+        if not category_id or not name:
+            return JsonResponse(
+                {"error": "Category ID and name are required."},
+                status=400
+            )
+
+        category = Category.objects.filter(
+            id=category_id,
+            user=request.user
+        ).first()
+
+        if not category:
+            return JsonResponse(
+                {"error": "Category not found."},
+                status=404
+            )
+
+        if Category.objects.filter(
+            user=request.user,
+            type=category.type,
+            name__iexact=name
+        ).exclude(id=category.id).exists():
+            return JsonResponse(
+                {"error": "Category already exists."},
+                status=400
+            )
+
+        category.name = name
+        category.save()
+
+        return JsonResponse({
+            "message": "Category updated successfully.",
+            "id": category.id,
+            "name": category.name,
+            "type": category.type
+        })
+
+    # DELETE: Delete category
+    if request.method == "DELETE":
+
+        category_id = data.get("id")
+
+        if not category_id:
+            return JsonResponse(
+                {"error": "Category ID is required."},
+                status=400
+            )
+
+        category = Category.objects.filter(
+            id=category_id,
+            user=request.user
+        ).first()
+
+        if not category:
+            return JsonResponse(
+                {"error": "Category not found."},
+                status=404
+            )
+
+        category.delete()
+
+        return JsonResponse({
+            "message": "Category deleted successfully."
+        })

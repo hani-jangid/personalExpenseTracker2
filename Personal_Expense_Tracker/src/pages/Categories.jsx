@@ -3,9 +3,130 @@ import { Plus, Pencil, Trash2, X, Check, Tags } from "lucide-react";
 
 export default function Categories({categories,setCategories}) {
   const [type,setType]=useState("expense"); const [value,setValue]=useState(""); const [editing,setEditing]=useState(null); const [editValue,setEditValue]=useState(""); const [error,setError]=useState("");
-  const add= e=>{e.preventDefault();const name=value.trim();if(!name)return;if(categories[type].some(c=>c.toLowerCase()===name.toLowerCase())){setError("This category already exists.");return;}setCategories(p=>({...p,[type]:[...p[type],name]}));setValue("");setError("");};
+  
+  const add = async (e) => {
+    e.preventDefault();
+
+    const name = value.trim();
+
+    if (!name) {
+      setError("Category name is required.");
+      return;
+    }
+
+    if (categories[type].some(c => c.toLowerCase() === name.toLowerCase())) {
+      setError("This category already exists.");
+      return;
+    }
+
+    try {
+      const csrfResponse = await fetch(
+        "http://localhost:8000/api/csrf/",
+        { credentials: "include" }
+      );
+
+      const csrfData = await csrfResponse.json();
+
+      const response = await fetch(
+        "http://localhost:8000/api/categories/",
+        {
+          method: "POST",
+          credentials: "include",
+          headers: {
+            "Content-Type": "application/json",
+            "X-CSRFToken": csrfData.csrfToken
+          },
+          body: JSON.stringify({
+            type: type,
+            name: name
+          })
+        }
+      );
+
+      const data = await response.json();
+
+      if (!response.ok) {
+        setError(data.error || "Failed to add category.");
+        return;
+      }
+
+      setCategories(p => ({
+        ...p,
+        [type]: [...p[type], data.name]
+      }));
+
+      setValue("");
+      setError("");
+
+    } catch (error) {
+      console.error("Add category error:", error);
+      setError("Unable to connect to server.");
+    }
+  };
+
   const startEdit=name=>{setEditing(name);setEditValue(name);setError("");};
-  const saveEdit=old=>{const name=editValue.trim();if(!name){setError("Category name cannot be empty.");return;}if(name.toLowerCase()!==old.toLowerCase()&&categories[type].some(c=>c.toLowerCase()===name.toLowerCase())){setError("This category already exists.");return;}setCategories(p=>({...p,[type]:p[type].map(c=>c===old?name:c)}));setEditing(null);setError("");};
+  
+  const saveEdit = async (old) => {
+    const name = editValue.trim();
+
+    if (!name) {
+      setError("Category name cannot be empty.");
+      return;
+    }
+
+    if (
+      name.toLowerCase() !== old.toLowerCase() &&
+      categories[type].some(c => c.toLowerCase() === name.toLowerCase())
+    ) {
+      setError("This category already exists.");
+      return;
+    }
+
+    try {
+      const csrfResponse = await fetch(
+        "http://localhost:8000/api/csrf/",
+        { credentials: "include" }
+      );
+
+      const csrfData = await csrfResponse.json();
+
+      const response = await fetch(
+        "http://localhost:8000/api/categories/",
+        {
+          method: "PUT",
+          credentials: "include",
+          headers: {
+            "Content-Type": "application/json",
+            "X-CSRFToken": csrfData.csrfToken
+          },
+          body: JSON.stringify({
+            id: categories[type].find(c => c === old)?.id,
+            name: name
+          })
+        }
+      );
+
+      const data = await response.json();
+
+      if (!response.ok) {
+        setError(data.error || "Failed to update category.");
+        return;
+      }
+
+      setCategories(p => ({
+        ...p,
+        [type]: p[type].map(c => c === old ? data.name : c)
+      }));
+
+      setEditing(null);
+      setError("");
+
+    } catch (error) {
+      console.error("Edit category error:", error);
+      setError("Unable to connect to server.");
+    }
+  };
+
   const remove=name=>{if(window.confirm(`Delete "${name}" category? Existing transactions will keep their saved category text.`))setCategories(p=>({...p,[type]:p[type].filter(c=>c!==name)}));};
   return <div className="page-content"><div className="page-heading"><div><div className="eyebrow">ORGANIZE</div><h1>Category management</h1><p>Create and organize categories for your transactions.</p></div></div>
     <div className="category-layout"><section className="panel category-manager"><div className="panel-heading"><div><h2>Manage categories</h2><p>Choose which category type to manage.</p></div><span className="panel-heading-icon"><Tags size={18}/></span></div>
