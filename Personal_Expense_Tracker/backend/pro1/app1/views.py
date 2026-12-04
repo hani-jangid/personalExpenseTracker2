@@ -4,6 +4,7 @@ import re
 
 from decimal import Decimal, InvalidOperation
 from django.http import JsonResponse
+from django.utils.dateparse import parse_date
 
 from .models import Budget, Transaction
 from django.contrib.auth.models import User
@@ -35,6 +36,12 @@ def budget_api(request):
         if not month:
             return JsonResponse(
                 {"error": "Please provide a month, e.g. 2026-12"},
+                status=400
+            )
+
+        if not re.fullmatch(r"\d{4}-(0[1-9]|1[0-2])", month):
+            return JsonResponse(
+                {"error": "Invalid month format. Use YYYY-MM."},
                 status=400
             )
 
@@ -133,13 +140,39 @@ def transaction_api(request):
         try:
             data = json.loads(request.body)
 
+            transaction_type = data.get("type")
+            title = str(data.get("title", "")).strip()
+            category = str(data.get("category", "")).strip()
+            amount = Decimal(str(data.get("amount", "")))
+            transaction_date = parse_date(data.get("date", ""))
+
+            if transaction_type not in ["income", "expense"]:
+                return JsonResponse(
+                    {"error": "Invalid transaction type"}, status=400
+                )
+
+            if not title or not category:
+                return JsonResponse(
+                    {"error": "Title and category are required"}, status=400
+                )
+
+            if not amount.is_finite() or amount <= 0:
+                return JsonResponse(
+                    {"error": "Amount must be greater than zero"}, status=400
+                )
+
+            if transaction_date is None:
+                return JsonResponse(
+                    {"error": "Invalid date format. Use YYYY-MM-DD"}, status=400
+                )
+
             transaction = Transaction.objects.create(
                 user=request.user,
-                type=data["type"],
-                title=data["title"],
-                amount=Decimal(str(data["amount"])),
-                category=data["category"],
-                date=data["date"],
+                type=transaction_type,
+                title=title,
+                amount=amount,
+                category=category,
+                date=transaction_date,
                 description=data.get("description", "")
             )
 
@@ -153,7 +186,6 @@ def transaction_api(request):
                 {"error": "Invalid transaction details"},
                 status=400
             )
-
     elif request.method == "PUT":
         try:
             data = json.loads(request.body)
@@ -176,15 +208,29 @@ def transaction_api(request):
                     status=404
                 )
 
-            transaction.type = data.get("type", transaction.type)
-            transaction.title = data.get("title", transaction.title)
-            transaction.amount = Decimal(
-                str(data.get("amount", transaction.amount))
-            )
-            transaction.category = data.get(
-                "category", transaction.category
-            )
-            transaction.date = data.get("date", transaction.date)
+            new_type = data.get("type", transaction.type)
+            new_title = str(data.get("title", transaction.title)).strip()
+            new_category = str(data.get("category", transaction.category)).strip()
+            new_amount = Decimal(str(data.get("amount", transaction.amount)))
+            new_date = parse_date(data.get("date", transaction.date.isoformat()))
+
+            if new_type not in ["income", "expense"]:
+                return JsonResponse({"error": "Invalid transaction type"}, status=400)
+
+            if not new_title or not new_category:
+                return JsonResponse({"error": "Title and category are required"}, status=400)
+
+            if not new_amount.is_finite() or new_amount <= 0:
+                return JsonResponse({"error": "Amount must be greater than zero"}, status=400)
+
+            if new_date is None:
+                return JsonResponse({"error": "Invalid date format. Use YYYY-MM-DD"}, status=400)
+
+            transaction.type = new_type
+            transaction.title = new_title
+            transaction.amount = new_amount
+            transaction.category = new_category
+            transaction.date = new_date
             transaction.description = data.get(
                 "description", transaction.description
             )
