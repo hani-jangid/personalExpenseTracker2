@@ -1,5 +1,17 @@
+
 import { useState } from "react";
-import { Plus, Pencil, Trash2, X, Check, Tags } from "lucide-react";
+import {
+  Plus,
+  Pencil,
+  Trash2,
+  X,
+  Check,
+  Tags,
+  Wallet,
+  TrendingDown,
+  Sparkles,
+  ArrowRight
+} from "lucide-react";
 
 export default function Categories({
   categories,
@@ -7,8 +19,12 @@ export default function Categories({
   categoryRecords,
   setCategoryRecords
 }) {
-  const [type,setType]=useState("expense"); const [value,setValue]=useState(""); const [editing,setEditing]=useState(null); const [editValue,setEditValue]=useState(""); const [error,setError]=useState("");
-  
+  const [type, setType] = useState("expense");
+  const [value, setValue] = useState("");
+  const [editing, setEditing] = useState(null);
+  const [editValue, setEditValue] = useState("");
+  const [error, setError] = useState("");
+
   const add = async (e) => {
     e.preventDefault();
 
@@ -32,6 +48,10 @@ export default function Categories({
 
       const csrfData = await csrfResponse.json();
 
+      if (!csrfResponse.ok) {
+        throw new Error("Unable to get CSRF token.");
+      }
+
       const response = await fetch(
         "http://localhost:8000/api/categories/",
         {
@@ -41,10 +61,7 @@ export default function Categories({
             "Content-Type": "application/json",
             "X-CSRFToken": csrfData.csrfToken
           },
-          body: JSON.stringify({
-            type: type,
-            name: name
-          })
+          body: JSON.stringify({ type, name })
         }
       );
 
@@ -62,10 +79,7 @@ export default function Categories({
 
       setCategoryRecords(p => ({
         ...p,
-        [type]: [
-          ...p[type],
-          { id: data.id, name: data.name }
-        ]
+        [type]: [...p[type], { id: data.id, name: data.name }]
       }));
 
       setValue("");
@@ -73,13 +87,16 @@ export default function Categories({
 
     } catch (error) {
       console.error("Add category error:", error);
-      setError("Unable to connect to server.");
+      setError(error.message || "Unable to connect to server.");
     }
   };
 
-  const startEdit=name=>{setEditing(name);setEditValue(name);setError("");};
-  
-  
+  const startEdit = name => {
+    setEditing(name);
+    setEditValue(name);
+    setError("");
+  };
+
   const saveEdit = async (old) => {
     const name = editValue.trim();
 
@@ -111,6 +128,10 @@ export default function Categories({
 
       const csrfData = await csrfResponse.json();
 
+      if (!csrfResponse.ok) {
+        throw new Error("Unable to get CSRF token.");
+      }
+
       const response = await fetch(
         "http://localhost:8000/api/categories/",
         {
@@ -122,7 +143,7 @@ export default function Categories({
           },
           body: JSON.stringify({
             id: record.id,
-            name: name
+            name
           })
         }
       );
@@ -151,12 +172,10 @@ export default function Categories({
 
     } catch (error) {
       console.error("Edit category error:", error);
-      setError("Unable to connect to server.");
+      setError(error.message || "Unable to connect to server.");
     }
   };
 
-
-  
   const remove = async (name) => {
     if (!window.confirm(
       `Delete "${name}" category? Existing transactions will keep their saved category text.`
@@ -179,6 +198,10 @@ export default function Categories({
 
       const csrfData = await csrfResponse.json();
 
+      if (!csrfResponse.ok) {
+        throw new Error("Unable to get CSRF token.");
+      }
+
       const response = await fetch(
         "http://localhost:8000/api/categories/",
         {
@@ -188,9 +211,7 @@ export default function Categories({
             "Content-Type": "application/json",
             "X-CSRFToken": csrfData.csrfToken
           },
-          body: JSON.stringify({
-            id: record.id
-          })
+          body: JSON.stringify({ id: record.id })
         }
       );
 
@@ -215,17 +236,228 @@ export default function Categories({
 
     } catch (error) {
       console.error("Delete category error:", error);
-      setError("Unable to connect to server.");
+      setError(error.message || "Unable to connect to server.");
     }
   };
 
-  return <div className="page-content"><div className="page-heading"><div><div className="eyebrow">ORGANIZE</div><h1>Category management</h1><p>Create and organize categories for your transactions.</p></div></div>
-    <div className="category-layout"><section className="panel category-manager"><div className="panel-heading"><div><h2>Manage categories</h2><p>Choose which category type to manage.</p></div><span className="panel-heading-icon"><Tags size={18}/></span></div>
-      <div className="category-tabs"><button className={type==="expense"?"selected":""} onClick={()=>{setType("expense");setEditing(null);setError("");}}>Expense categories <span>{categories.expense.length}</span></button><button className={type==="income"?"selected":""} onClick={()=>{setType("income");setEditing(null);setError("");}}>Income categories <span>{categories.income.length}</span></button></div>
-      <form className="add-category-form" onSubmit={add}><label className="field"><span>New {type} category</span><input value={value} onChange={e=>setValue(e.target.value)} placeholder="Enter category name"/></label><button className="button button-primary" type="submit"><Plus size={17}/> Add category</button></form>
-      {error&&<div className="form-error">{error}</div>}
-      <div className="category-list-heading"><strong>{type==="income"?"Income":"Expense"} categories</strong><span>{categories[type].length} total</span></div>
-      <div className="managed-list">{categories[type].map((name,i)=><div className="managed-category" key={name}><span className="category-dot" style={{background:type==="income"?"#20a779":"#e49a46"}}/>{editing===name?<input className="inline-edit" value={editValue} onChange={e=>setEditValue(e.target.value)} autoFocus/>:<strong>{name}</strong>}<div className="row-actions">{editing===name?<><button className="icon-button success" onClick={()=>saveEdit(name)}><Check size={16}/></button><button className="icon-button" onClick={()=>setEditing(null)}><X size={16}/></button></>:<><button className="icon-button" onClick={()=>startEdit(name)} title="Rename"><Pencil size={15}/></button><button className="icon-button danger" onClick={()=>remove(name)} title="Delete"><Trash2 size={15}/></button></>}</div></div>)}</div>
-    </section><aside className="category-help"><div className="help-icon"><Tags size={22}/></div><h3>Keep things organized</h3><p>Categories help you understand where your money comes from and where it goes.</p><div className="help-example"><span className="example-dot green"/> <span>Income</span><small>Salary, Freelance, Gift</small></div><div className="help-example"><span className="example-dot orange"/> <span>Expenses</span><small>Food, Bills, Transport</small></div></aside></div>
-  </div>;
+  return (
+    <div className="page-content categories-page">
+
+      <div className="page-heading">
+        <div>
+          <div className="eyebrow">
+            <Sparkles size={14} />
+            ORGANIZE YOUR FINANCES
+          </div>
+          <h1>Category Management</h1>
+          <p>Create and organize categories for your transactions.</p>
+        </div>
+      </div>
+
+      <div className="categories-summary">
+        <div className="categories-summary-icon">
+          <Tags size={25} />
+        </div>
+        <div>
+          <span>TOTAL CATEGORIES</span>
+          <h2>{categories.income.length + categories.expense.length}</h2>
+          <p>Keep your financial records organized.</p>
+        </div>
+      </div>
+
+      <div className="category-layout">
+
+        <section className="panel category-manager premium-category-manager">
+
+          <div className="panel-heading">
+            <div>
+              <h2>Manage Categories</h2>
+              <p>Choose a category type to add, rename or delete.</p>
+            </div>
+            <span className="panel-heading-icon">
+              <Tags size={19} />
+            </span>
+          </div>
+
+          <div className="category-tabs premium-category-tabs">
+
+            <button
+              type="button"
+              className={type === "expense" ? "selected" : ""}
+              onClick={() => {
+                setType("expense");
+                setEditing(null);
+                setError("");
+              }}
+            >
+              <TrendingDown size={17} />
+              Expense
+              <span>{categories.expense.length}</span>
+            </button>
+
+            <button
+              type="button"
+              className={type === "income" ? "selected" : ""}
+              onClick={() => {
+                setType("income");
+                setEditing(null);
+                setError("");
+              }}
+            >
+              <Wallet size={17} />
+              Income
+              <span>{categories.income.length}</span>
+            </button>
+
+          </div>
+
+          <form className="add-category-form premium-add-category" onSubmit={add}>
+            <label className="field">
+              <span>New {type} category</span>
+              <input
+                value={value}
+                onChange={e => setValue(e.target.value)}
+                placeholder={`Enter ${type} category name`}
+              />
+            </label>
+
+            <button className="button button-primary" type="submit">
+              <Plus size={17} />
+              Add Category
+            </button>
+          </form>
+
+          {error && (
+            <div className="form-error category-error">
+              {error}
+            </div>
+          )}
+
+          <div className="category-list-heading premium-list-heading">
+            <strong>
+              {type === "income" ? "Income" : "Expense"} Categories
+            </strong>
+            <span>{categories[type].length} total</span>
+          </div>
+
+          <div className="managed-list premium-managed-list">
+
+            {categories[type].length === 0 ? (
+              <div className="category-empty">
+                <Tags size={28} />
+                <strong>No categories found</strong>
+                <p>Add your first {type} category above.</p>
+              </div>
+            ) : (
+              categories[type].map((name, index) => (
+                <div className="managed-category premium-managed-category" key={name}>
+
+                  <div className="managed-category-info">
+                    <span
+                      className={`category-dot ${type}`}
+                    />
+                    {editing === name ? (
+                      <input
+                        className="inline-edit"
+                        value={editValue}
+                        onChange={e => setEditValue(e.target.value)}
+                        autoFocus
+                      />
+                    ) : (
+                      <strong>{name}</strong>
+                    )}
+                  </div>
+
+                  <div className="row-actions">
+                    {editing === name ? (
+                      <>
+                        <button
+                          type="button"
+                          className="icon-button success"
+                          title="Save"
+                          onClick={() => saveEdit(name)}
+                        >
+                          <Check size={16} />
+                        </button>
+
+                        <button
+                          type="button"
+                          className="icon-button"
+                          title="Cancel"
+                          onClick={() => {
+                            setEditing(null);
+                            setError("");
+                          }}
+                        >
+                          <X size={16} />
+                        </button>
+                      </>
+                    ) : (
+                      <>
+                        <button
+                          type="button"
+                          className="icon-button"
+                          title="Rename"
+                          onClick={() => startEdit(name)}
+                        >
+                          <Pencil size={15} />
+                        </button>
+
+                        <button
+                          type="button"
+                          className="icon-button danger"
+                          title="Delete"
+                          onClick={() => remove(name)}
+                        >
+                          <Trash2 size={15} />
+                        </button>
+                      </>
+                    )}
+                  </div>
+
+                </div>
+              ))
+            )}
+
+          </div>
+        </section>
+
+        <aside className="category-help premium-category-help">
+
+          <div className="help-icon">
+            <Sparkles size={23} />
+          </div>
+
+          <span className="category-help-label">SMART ORGANIZATION</span>
+
+          <h3>Keep Things Organized</h3>
+
+          <p>
+            Categories help you understand where your money comes from
+            and where it goes. Organize your transactions for better
+            financial insights.
+          </p>
+
+          <div className="help-example">
+            <span className="example-dot green" />
+            <span>Income</span>
+            <small>Salary, Freelance, Gift</small>
+          </div>
+
+          <div className="help-example">
+            <span className="example-dot orange" />
+            <span>Expenses</span>
+            <small>Food, Bills, Transport</small>
+          </div>
+
+          <div className="category-help-tip">
+            <ArrowRight size={17} />
+            <span>Use clear category names to make reports easier to understand.</span>
+          </div>
+
+        </aside>
+
+      </div>
+    </div>
+  );
 }

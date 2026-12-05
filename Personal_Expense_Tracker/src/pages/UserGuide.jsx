@@ -6,7 +6,11 @@ import {
   ReceiptText,
   Tags,
   UserCircle,
-  ArrowLeft
+  ArrowLeft,
+  ArrowRight,
+  Sparkles,
+  BookOpen,
+  CircleHelp
 } from "lucide-react";
 
 export default function UserGuide() {
@@ -15,92 +19,147 @@ export default function UserGuide() {
   const guides = [
     {
       icon: LayoutDashboard,
+      number: "01",
       title: "Dashboard",
       description:
-        "View your total income, total expenses, available balance and recent transactions."
+        "View your total income, total expenses, available balance and recent transactions.",
+      color: "blue"
     },
     {
       icon: Wallet,
+      number: "02",
       title: "Add Income & Expenses",
       description:
-        "Use Add Income to record money received and Add Expense to record money spent."
+        "Use Add Income to record money received and Add Expense to record money spent.",
+      color: "green"
     },
     {
       icon: ReceiptText,
+      number: "03",
       title: "Transactions",
       description:
-        "View your transaction history and manage your recorded income and expenses."
+        "View your transaction history and manage your recorded income and expenses.",
+      color: "purple"
     },
     {
       icon: Tags,
+      number: "04",
       title: "Categories",
       description:
-        "Organize your income and expenses using categories such as Salary, Food, Bills and Shopping."
+        "Organize your income and expenses using categories such as Salary, Food, Bills and Shopping.",
+      color: "orange"
     },
     {
       icon: UserCircle,
+      number: "05",
       title: "My Account",
       description:
-        "Open My Account to access the Login and Register options."
+        "Access your account options and manage your login session securely.",
+      color: "pink"
     }
   ];
 
   return (
-    <div style={{ padding: "10px 0 30px" }}>
+    <div className="page-content user-guide-page">
+
       <button
+        className="guide-back"
         onClick={() => navigate("/")}
-        style={{
-          border: "none",
-          background: "transparent",
-          cursor: "pointer",
-          color: "#4059d8",
-          display: "flex",
-          alignItems: "center",
-          gap: "8px",
-          marginBottom: "20px"
-        }}
       >
-        <ArrowLeft size={18} /> Back to Dashboard
+        <ArrowLeft size={17} />
+        Back to Dashboard
       </button>
 
-      <h1 style={{ color: "#172033" }}>User Guide</h1>
-      <p style={{ color: "#718096", marginBottom: "25px" }}>
-        Learn how to use PennyWise Personal Expense Tracker.
-      </p>
+      <section className="guide-hero">
+        <div className="guide-hero-content">
+          <span className="guide-eyebrow">
+            <Sparkles size={15} />
+            PENNYWISE HELP CENTRE
+          </span>
 
-      <div style={{
-        display: "grid",
-        gridTemplateColumns: "repeat(auto-fit, minmax(230px, 1fr))",
-        gap: "18px"
-      }}>
-        {guides.map((item, index) => {
+          <h1>Welcome to User Guidance</h1>
+
+          <p>
+            Everything you need to know about using PennyWise.
+            Follow these simple guides to manage your money with confidence.
+          </p>
+
+          <div className="guide-hero-note">
+            <BookOpen size={18} />
+            <span>Simple steps. Smarter money management.</span>
+          </div>
+        </div>
+
+        <div className="guide-hero-icon">
+          <CircleHelp size={76} strokeWidth={1.3} />
+          <span className="guide-sparkle sparkle-one">✦</span>
+          <span className="guide-sparkle sparkle-two">✧</span>
+        </div>
+      </section>
+
+      <div className="guide-section-heading">
+        <div>
+          <span>GETTING STARTED</span>
+          <h2>Explore PennyWise Features</h2>
+          <p>Learn what each section does and how to use it.</p>
+        </div>
+
+        <span className="guide-count">
+          {guides.length} Guides
+        </span>
+      </div>
+
+      <div className="guide-grid">
+        {guides.map(item => {
           const Icon = item.icon;
 
           return (
             <div
-              key={index}
-              style={{
-                background: "white",
-                padding: "22px",
-                borderRadius: "14px",
-                border: "1px solid #e8edf5"
-              }}
+              className="guide-card"
+              key={item.number}
             >
-              <Icon size={28} color="#4059d8" />
-              <h3 style={{ color: "#172033", marginTop: "15px" }}>
-                {item.title}
-              </h3>
-              <p style={{
-                color: "#718096",
-                lineHeight: "1.6",
-                fontSize: "14px"
-              }}>
-                {item.description}
-              </p>
+              <div className="guide-card-top">
+                <span className={`guide-icon ${item.color}`}>
+                  <Icon size={23} />
+                </span>
+
+                <span className="guide-number">
+                  {item.number}
+                </span>
+              </div>
+
+              <h3>{item.title}</h3>
+
+              <p>{item.description}</p>
+
+              <div className="guide-card-footer">
+                <span>Feature guide</span>
+                <ArrowRight size={17} />
+              </div>
             </div>
           );
         })}
       </div>
+
+      <section className="guide-bottom-banner">
+        <div className="guide-bottom-icon">
+          <Wallet size={25} />
+        </div>
+
+        <div>
+          <h3>Ready to manage your money?</h3>
+          <p>Go to your dashboard and start tracking your finances.</p>
+        </div>
+
+        <button
+          className="guide-dashboard-btn"
+          onClick={() => navigate("/")}
+        >
+          Go to Dashboard
+          <ArrowRight size={17} />
+        </button>
+      </section>
+
     </div>
   );
 }

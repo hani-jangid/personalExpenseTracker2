@@ -1,14 +1,18 @@
-import { useEffect, useMemo, useState } from "react";
+import { lazy, Suspense, useEffect, useMemo, useState } from "react";
 import { NavLink, Navigate, Route, Routes, useLocation, useNavigate } from "react-router-dom";
 import { LayoutDashboard, ArrowDownLeft, ArrowUpRight, ReceiptText, Tags, Wallet, Menu, X, UserCircle, BarChart3 } from "lucide-react";
-import Dashboard from "./pages/Dashboard";
-import Transactions from "./pages/Transactions";
-import TransactionForm from "./pages/TransactionForm";
-import Categories from "./pages/Categories";
-import Auth from "./pages/Auth";
-import UserGuide from "./pages/UserGuide";
-import Budget from "./pages/Budget";
-import Reports from "./pages/Reports";
+
+const Dashboard = lazy(() => import("./pages/Dashboard"));
+const Transactions = lazy(() => import("./pages/Transactions"));
+const TransactionForm = lazy(() => import("./pages/TransactionForm"));
+const Categories = lazy(() => import("./pages/Categories"));
+const Auth = lazy(() => import("./pages/Auth"));
+const UserGuide = lazy(() => import("./pages/UserGuide"));
+const Budget = lazy(() => import("./pages/Budget"));
+const Reports = lazy(() => import("./pages/Reports"));
+const Welcome = lazy(() => import("./pages/Welcome"));
+
+
 
 const initialTransactions = [
   { id: 1, type: "income", title: "Monthly salary", amount: 35000, category: "Salary", date: "2026-11-01", description: "November salary" },
@@ -62,7 +66,10 @@ export default function App() {
       }
 
       window.dispatchEvent(new Event("auth-changed"));
-      navigate("/account");
+      setIsAuthenticated(false);
+      setTransactions([]);
+      navigate("/", { replace: true });
+
     } catch (error) {
       alert(error.message);
     }
@@ -97,13 +104,20 @@ export default function App() {
     }
   };
 
+  const handleAuthChanged = () => {
+    setAuthChecking(true);
+    loadTransactions();
+  };
+
   loadTransactions();
 
-  window.addEventListener("auth-changed", loadTransactions);
+  window.addEventListener("auth-changed", handleAuthChanged);
 
   return () => {
-    window.removeEventListener("auth-changed", loadTransactions);
+    window.removeEventListener("auth-changed", handleAuthChanged);
   };
+
+
 }, []);
   useEffect(() => {
   const loadCategories = async () => {
@@ -163,6 +177,28 @@ export default function App() {
     { to: "/reports", label: "Reports", icon: BarChart3 }
   ];
 
+  if (authChecking) {
+    return <div style={{ textAlign: "center", padding: "100px" }}>
+      Loading PennyWise...
+    </div>;
+  }
+
+  if (!isAuthenticated) {
+    return (
+      <Suspense fallback={
+        <div style={{ textAlign: "center", padding: "100px" }}>
+          Loading PennyWise...
+        </div>
+      }>
+        <Routes>
+          <Route path="/" element={<Welcome />} />
+          <Route path="/account" element={<Auth />} />
+          <Route path="*" element={<Navigate to="/" replace />} />
+        </Routes>
+      </Suspense>
+    );
+  }
+
   return <div className="app-shell">
     {mobileOpen && <button className="mobile-backdrop" aria-label="Close menu" onClick={() => setMobileOpen(false)} />}
     <aside className={`sidebar ${mobileOpen ? "sidebar-open" : ""}`}>
@@ -211,7 +247,7 @@ export default function App() {
         }}
       >
   <div className="note-icon"><Wallet size={18}/></div>
-  <strong>Stay on top of money</strong>
+  <strong>User Guidance</strong>
   <p>Track every rupee. Make better decisions.</p>
 </NavLink>
       <NavLink to="/account" className="sidebar-footer">
@@ -258,6 +294,12 @@ export default function App() {
   U
 </NavLink></div></header>
       <div className="page-container">
+
+        <Suspense fallback={
+          <div style={{ textAlign: "center", padding: "80px" }}>
+            Loading PennyWise...
+          </div>
+        }>
         
         <Routes>
           <Route path="/" element={<Dashboard transactions={transactions} totals={totals} />} />
@@ -295,7 +337,7 @@ export default function App() {
             element={<Reports transactions={transactions} />}
           />
         </Routes>
-
+        </Suspense>
       </div>
       <footer className="app-footer">Personal Expense Tracker <span>•</span> Your finances, made simple</footer>
     </main>

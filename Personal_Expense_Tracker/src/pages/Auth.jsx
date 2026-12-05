@@ -1,6 +1,18 @@
 
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
+import {
+  Wallet,
+  User,
+  Mail,
+  Lock,
+  Eye,
+  EyeOff,
+  TrendingUp,
+  ShieldCheck,
+  ArrowLeft,
+  Sparkles
+} from "lucide-react";
 
 const API = "http://localhost:8000/api";
 
@@ -8,6 +20,8 @@ export default function Auth() {
   const [isLogin, setIsLogin] = useState(true);
   const [message, setMessage] = useState("");
   const [loading, setLoading] = useState(false);
+  const [showPassword, setShowPassword] = useState(false);
+  const [showConfirmPassword, setShowConfirmPassword] = useState(false);
 
   const [fullName, setFullName] = useState("");
   const [username, setUsername] = useState("");
@@ -38,7 +52,6 @@ export default function Auth() {
       }
 
       const csrfData = await csrfResponse.json();
-
       const endpoint = isLogin ? "login" : "register";
 
       const body = isLogin
@@ -58,9 +71,7 @@ export default function Auth() {
       const data = await response.json();
 
       if (!response.ok) {
-        throw new Error(
-          data.error || "Something went wrong."
-        );
+        throw new Error(data.error || "Something went wrong.");
       }
 
       setMessage(data.message);
@@ -85,212 +96,235 @@ export default function Auth() {
   }
 
   return (
-    <div style={styles.wrapper}>
-      <div style={styles.card}>
-        <h1 style={styles.heading}>Welcome to PennyWise</h1>
+    <div className="auth-wrapper">
+      <div className="auth-container">
 
-        <p style={styles.subtitle}>
-          Manage your personal finances with ease.
-        </p>
-
-        <div style={styles.tabs}>
-          <button
-            type="button"
-            onClick={() => {
-              setIsLogin(true);
-              setMessage("");
-            }}
-            style={{
-              ...styles.tab,
-              ...(isLogin ? styles.activeTab : {})
-            }}
-          >
-            Login
-          </button>
-
-          <button
-            type="button"
-            onClick={() => {
-              setIsLogin(false);
-              setMessage("");
-            }}
-            style={{
-              ...styles.tab,
-              ...(!isLogin ? styles.activeTab : {})
-            }}
-          >
-            Register
-          </button>
-        </div>
-
-        <form onSubmit={handleSubmit}>
-          {!isLogin && (
-            <div style={styles.field}>
-              <label>Full Name</label>
-              <input
-                type="text"
-                placeholder="Enter your full name"
-                value={fullName}
-                onChange={(e) => setFullName(e.target.value)}
-                required
-              />
-            </div>
-          )}
-
-          <div style={styles.field}>
-            <label>Username</label>
-            <input
-              type="text"
-              placeholder="Enter your username"
-              value={username}
-              onChange={(e) => setUsername(e.target.value)}
-              required
-            />
+        <section className="auth-left">
+          <div className="auth-brand">
+            <Wallet size={29} />
+            <span>PennyWise</span>
           </div>
 
-        
-
-        {!isLogin && (
-          <div style={styles.field}>
-            <label>Email Address</label>
-            <input
-              type="email"
-              placeholder="Enter your email"
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-              required
-            />
-          </div>
-        )}
-
-        <div style={styles.field}>
-          <label>Password</label>
-          <input
-            type="password"
-            placeholder="Enter your password"
-            value={password}
-            onChange={(e) => setPassword(e.target.value)}
-            required
-            minLength={8}
-          />
-        </div>
-
-          {!isLogin && (
-            <div style={styles.field}>
-              <label>Confirm Password</label>
-              <input
-                type="password"
-                placeholder="Confirm your password"
-                value={confirmPassword}
-                onChange={(e) => setConfirmPassword(e.target.value)}
-                required
-                minLength={8}
-              />
+          <div className="auth-left-content">
+            <div className="auth-badge">
+              <Sparkles size={15} />
+              SMART FINANCIAL MANAGEMENT
             </div>
-          )}
 
-          <button
-            type="submit"
-            style={styles.submit}
-            disabled={loading}
-          >
-            {loading
-              ? "Please wait..."
-              : isLogin
-                ? "Login"
-                : "Create Account"}
-          </button>
-        </form>
+            <h1>
+              Your Money.
+              <br />
+              Your Goals.
+              <br />
+              <span>Your Future.</span>
+            </h1>
 
-        {message && <p style={styles.message}>{message}</p>}
+            <p>
+              Take control of your finances with smart tracking,
+              simple budgeting and clear financial insights.
+            </p>
 
-        <button
-          type="button"
-          onClick={() => navigate("/")}
-          style={styles.back}
-        >
-          Back to Dashboard
-        </button>
+            <div className="auth-benefit">
+              <span><TrendingUp size={20} /></span>
+              <div>
+                <strong>Track your progress</strong>
+                <small>Understand your income and expenses.</small>
+              </div>
+            </div>
+
+            <div className="auth-benefit">
+              <span><ShieldCheck size={20} /></span>
+              <div>
+                <strong>Stay organized</strong>
+                <small>Keep your financial records in one place.</small>
+              </div>
+            </div>
+          </div>
+
+          <div className="auth-left-footer">
+            Your money, your control.
+          </div>
+        </section>
+
+        <section className="auth-right">
+          <div className="auth-form-card">
+
+            <div className="auth-mobile-brand">
+              <Wallet size={27} />
+              <span>PennyWise</span>
+            </div>
+
+            <div className="auth-heading">
+              <div className="auth-icon">
+                {isLogin ? <Lock size={25} /> : <User size={25} />}
+              </div>
+
+              <h2>
+                {isLogin ? "Welcome Back!" : "Create Your Account"}
+              </h2>
+
+              <p>
+                {isLogin
+                  ? "Login to continue managing your finances."
+                  : "Join PennyWise and start managing your money."}
+              </p>
+            </div>
+
+            <div className="auth-tabs">
+              <button
+                type="button"
+                className={isLogin ? "auth-tab active" : "auth-tab"}
+                onClick={() => {
+                  setIsLogin(true);
+                  setMessage("");
+                }}
+              >
+                Login
+              </button>
+
+              <button
+                type="button"
+                className={!isLogin ? "auth-tab active" : "auth-tab"}
+                onClick={() => {
+                  setIsLogin(false);
+                  setMessage("");
+                }}
+              >
+                Register
+              </button>
+            </div>
+
+            <form onSubmit={handleSubmit} className="auth-form">
+
+              {!isLogin && (
+                <div className="auth-field">
+                  <label>Full Name</label>
+                  <div className="auth-input-box">
+                    <User size={18} />
+                    <input
+                      type="text"
+                      placeholder="Enter your full name"
+                      value={fullName}
+                      onChange={(e) => setFullName(e.target.value)}
+                      required
+                    />
+                  </div>
+                </div>
+              )}
+
+              <div className="auth-field">
+                <label>Username</label>
+                <div className="auth-input-box">
+                  <User size={18} />
+                  <input
+                    type="text"
+                    placeholder="Enter your username"
+                    value={username}
+                    onChange={(e) => setUsername(e.target.value)}
+                    required
+                  />
+                </div>
+              </div>
+
+              {!isLogin && (
+                <div className="auth-field">
+                  <label>Email Address</label>
+                  <div className="auth-input-box">
+                    <Mail size={18} />
+                    <input
+                      type="email"
+                      placeholder="Enter your email"
+                      value={email}
+                      onChange={(e) => setEmail(e.target.value)}
+                      required
+                    />
+                  </div>
+                </div>
+              )}
+
+              <div className="auth-field">
+                <label>Password</label>
+                <div className="auth-input-box">
+                  <Lock size={18} />
+                  <input
+                    type={showPassword ? "text" : "password"}
+                    placeholder="Enter your password"
+                    value={password}
+                    onChange={(e) => setPassword(e.target.value)}
+                    required
+                    minLength={8}
+                  />
+                  <button
+                    type="button"
+                    className="auth-eye"
+                    onClick={() => setShowPassword(!showPassword)}
+                    aria-label="Toggle password visibility"
+                  >
+                    {showPassword ? <EyeOff size={18} /> : <Eye size={18} />}
+                  </button>
+                </div>
+              </div>
+
+              {!isLogin && (
+                <div className="auth-field">
+                  <label>Confirm Password</label>
+                  <div className="auth-input-box">
+                    <Lock size={18} />
+                    <input
+                      type={showConfirmPassword ? "text" : "password"}
+                      placeholder="Confirm your password"
+                      value={confirmPassword}
+                      onChange={(e) => setConfirmPassword(e.target.value)}
+                      required
+                      minLength={8}
+                    />
+                    <button
+                      type="button"
+                      className="auth-eye"
+                      onClick={() => setShowConfirmPassword(!showConfirmPassword)}
+                      aria-label="Toggle confirm password visibility"
+                    >
+                      {showConfirmPassword
+                        ? <EyeOff size={18} />
+                        : <Eye size={18} />}
+                    </button>
+                  </div>
+                </div>
+              )}
+
+              <button
+                type="submit"
+                className="auth-submit"
+                disabled={loading}
+              >
+                {loading
+                  ? "Please wait..."
+                  : isLogin
+                    ? "Login to Account"
+                    : "Create Account"}
+              </button>
+            </form>
+
+            {message && (
+              <p className="auth-message" role="status">
+                {message}
+              </p>
+            )}
+
+            <div className="auth-back">
+              <button type="button" onClick={() => navigate("/")}>
+                <ArrowLeft size={16} />
+                Back to Welcome
+              </button>
+            </div>
+
+            <p className="auth-bottom-text">
+              Securely manage your personal finances with PennyWise.
+            </p>
+
+          </div>
+        </section>
       </div>
     </div>
   );
 }
-
-const styles = {
-  wrapper: {
-    display: "flex",
-    justifyContent: "center",
-    alignItems: "center",
-    minHeight: "70vh",
-    padding: "20px"
-  },
-  card: {
-    width: "100%",
-    maxWidth: "430px",
-    padding: "30px",
-    background: "white",
-    borderRadius: "14px",
-    boxShadow: "0 5px 25px rgba(0,0,0,0.08)"
-  },
-  heading: {
-    textAlign: "center",
-    color: "#172554",
-    marginBottom: "8px"
-  },
-  subtitle: {
-    textAlign: "center",
-    color: "#667085",
-    marginBottom: "25px"
-  },
-  tabs: {
-    display: "flex",
-    gap: "10px",
-    marginBottom: "25px"
-  },
-  tab: {
-    flex: 1,
-    padding: "12px",
-    border: "1px solid #e2e8f0",
-    borderRadius: "8px",
-    background: "white",
-    cursor: "pointer",
-    fontWeight: "600"
-  },
-  activeTab: {
-    background: "#4059d8",
-    color: "white",
-    borderColor: "#4059d8"
-  },
-  field: {
-    display: "flex",
-    flexDirection: "column",
-    gap: "8px",
-    marginBottom: "18px",
-    color: "#344054",
-    fontWeight: "600"
-  },
-  submit: {
-    width: "100%",
-    padding: "13px",
-    border: "none",
-    borderRadius: "8px",
-    background: "#4059d8",
-    color: "white",
-    fontWeight: "600",
-    cursor: "pointer",
-    marginTop: "8px"
-  },
-  message: {
-    color: "#4059d8",
-    fontSize: "14px",
-    marginTop: "15px"
-  },
-  back: {
-    display: "block",
-    margin: "20px auto 0",
-    border: "none",
-    background: "transparent",
-    color: "#4059d8",
-    cursor: "pointer"
-  }
-};
