@@ -434,14 +434,15 @@ def category_api(request):
             ]
         }
 
-        for category_type, names in defaults.items():
-            for name in names:
-                Category.objects.get_or_create(
-                    user=request.user,
-                    type=category_type,
-                    name=name
-                )
-
+        if not Category.objects.filter(user=request.user).exists():
+            for category_type, names in defaults.items():
+                for name in names:
+                    Category.objects.get_or_create(
+                        user=request.user,
+                        type=category_type,
+                        name=name
+                    )
+                    
         income = list(
             Category.objects.filter(
                 user=request.user,

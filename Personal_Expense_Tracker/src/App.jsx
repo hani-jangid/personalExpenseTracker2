@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
-import { NavLink, Navigate, Route, Routes, useLocation } from "react-router-dom";
-import { LayoutDashboard, ArrowDownLeft, ArrowUpRight, ReceiptText, Tags, Wallet, Menu, X, UserCircle } from "lucide-react";
+import { NavLink, Navigate, Route, Routes, useLocation, useNavigate } from "react-router-dom";
+import { LayoutDashboard, ArrowDownLeft, ArrowUpRight, ReceiptText, Tags, Wallet, Menu, X, UserCircle, BarChart3 } from "lucide-react";
 import Dashboard from "./pages/Dashboard";
 import Transactions from "./pages/Transactions";
 import TransactionForm from "./pages/TransactionForm";
@@ -8,6 +8,7 @@ import Categories from "./pages/Categories";
 import Auth from "./pages/Auth";
 import UserGuide from "./pages/UserGuide";
 import Budget from "./pages/Budget";
+import Reports from "./pages/Reports";
 
 const initialTransactions = [
   { id: 1, type: "income", title: "Monthly salary", amount: 35000, category: "Salary", date: "2026-11-01", description: "November salary" },
@@ -27,9 +28,45 @@ function readStorage(key, fallback) {
 
 export default function App() {
   const [transactions, setTransactions] = useState([]);
+  const [isAuthenticated, setIsAuthenticated] = useState(false);
+  const [authChecking, setAuthChecking] = useState(true);
   const [categories, setCategories] = useState(defaultCategories);
+  const [categoryRecords, setCategoryRecords] = useState({
+    income: [],
+    expense: []
+  });
   const [mobileOpen, setMobileOpen] = useState(false);
   const location = useLocation();
+  const navigate = useNavigate();
+
+  const handleLogout = async () => {
+    try {
+      const csrfResponse = await fetch("http://localhost:8000/api/csrf/", {
+        credentials: "include"
+      });
+
+      const csrfData = await csrfResponse.json();
+
+      const response = await fetch("http://localhost:8000/api/logout/", {
+        method: "POST",
+        credentials: "include",
+        headers: {
+          "X-CSRFToken": csrfData.csrfToken
+        }
+      });
+
+      const data = await response.json();
+
+      if (!response.ok) {
+        throw new Error(data.error || "Logout failed.");
+      }
+
+      window.dispatchEvent(new Event("auth-changed"));
+      navigate("/account");
+    } catch (error) {
+      alert(error.message);
+    }
+  };
 
   useEffect(() => {
   const loadTransactions = async () => {
@@ -41,6 +78,8 @@ export default function App() {
 
       if (response.status === 401) {
         setTransactions([]);
+        setIsAuthenticated(false);
+        setAuthChecking(false);
         return;
       }
 
@@ -50,8 +89,11 @@ export default function App() {
 
       const data = await response.json();
       setTransactions(data);
+      setIsAuthenticated(true);
+      setAuthChecking(false);
     } catch (error) {
       console.error("Transaction loading error:", error);
+      setAuthChecking(false);
     }
   };
 
@@ -73,6 +115,7 @@ export default function App() {
 
       if (response.status === 401) {
         setCategories(defaultCategories);
+        setCategoryRecords({ income: [], expense: [] });
         return;
       }
 
@@ -82,9 +125,12 @@ export default function App() {
 
       const data = await response.json();
       setCategories({
-        income: data.income,
-        expense: data.expense
+        income: data.income.map(c => c.name),
+        expense: data.expense.map(c => c.name)
       });
+
+      setCategoryRecords(data);
+
     } catch (error) {
       console.error("Category loading error:", error);
     }
@@ -113,7 +159,8 @@ export default function App() {
     { to: "/transactions", label: "Transactions", icon: ReceiptText },
     { to: "/add-income", label: "Add income", icon: ArrowDownLeft },
     { to: "/add-expense", label: "Add expense", icon: ArrowUpRight },
-    { to: "/categories", label: "Categories", icon: Tags }
+    { to: "/categories", label: "Categories", icon: Tags },
+    { to: "/reports", label: "Reports", icon: BarChart3 }
   ];
 
   return <div className="app-shell">
@@ -154,15 +201,15 @@ export default function App() {
       <div className="nav-caption">WORKSPACE</div>
       <nav>{navItems.map(({to,label,icon:Icon,end}) => <NavLink key={to} to={to} end={end} className={({isActive}) => `nav-link ${isActive ? "active" : ""}`}><Icon size={19}/><span>{label}</span></NavLink>)}</nav>
       <NavLink
-  to="/guide"
-  className="sidebar-note"
-  style={{
-    display: "block",
-    textDecoration: "none",
-    color: "inherit",
-    cursor: "pointer"
-  }}
->
+        to="/guide"
+        className="sidebar-note"
+        style={{
+          display: "block",
+          textDecoration: "none",
+          color: "inherit",
+          cursor: "pointer"
+        }}
+      >
   <div className="note-icon"><Wallet size={18}/></div>
   <strong>Stay on top of money</strong>
   <p>Track every rupee. Make better decisions.</p>
@@ -175,6 +222,24 @@ export default function App() {
   </div>
   <UserCircle size={20} />
 </NavLink>
+
+<button
+  onClick={handleLogout}
+  style={{
+    width: "100%",
+    padding: "12px",
+    marginTop: "10px",
+    border: "none",
+    borderRadius: "8px",
+    background: "#fee2e2",
+    color: "#b91c1c",
+    fontWeight: "600",
+    cursor: "pointer"
+  }}
+>
+  Logout
+</button> 
+
     </aside>
     <main className="main-area">
       <header className="topbar"><button className="menu-button" onClick={() => setMobileOpen(true)}><Menu/></button><div className="breadcrumb">Workspace <span>/</span> <strong>{navItems.find(n => n.to === location.pathname)?.label || (location.pathname.startsWith("/edit") ? "Edit transaction" : "Overview")}</strong></div><div className="topbar-right"><span className="today-label">{new Date().toLocaleDateString("en-IN",{weekday:"short",day:"numeric",month:"short",year:"numeric"})}</span><NavLink
@@ -205,7 +270,17 @@ export default function App() {
 
           <Route path="/edit/:id" element={<TransactionForm categories={categories} transactions={transactions} setTransactions={setTransactions} />} />
 
-          <Route path="/categories" element={<Categories categories={categories} setCategories={setCategories} />} />
+          <Route
+            path="/categories"
+            element={
+              <Categories
+                categories={categories}
+                setCategories={setCategories}
+                categoryRecords={categoryRecords}
+                setCategoryRecords={setCategoryRecords}
+              />
+            }
+          />
 
           <Route path="/account" element={<Auth />} />
 
@@ -214,6 +289,11 @@ export default function App() {
           <Route path="/budget" element={<Budget transactions={transactions} />} />
 
           <Route path="*" element={<Navigate to="/" replace />} />
+
+          <Route
+            path="/reports"
+            element={<Reports transactions={transactions} />}
+          />
         </Routes>
 
       </div>
