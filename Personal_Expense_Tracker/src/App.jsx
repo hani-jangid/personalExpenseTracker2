@@ -1,6 +1,6 @@
 import { lazy, Suspense, useEffect, useMemo, useState } from "react";
 import { NavLink, Navigate, Route, Routes, useLocation, useNavigate } from "react-router-dom";
-import { LayoutDashboard, ArrowDownLeft, ArrowUpRight, ReceiptText, Tags, Wallet, Menu, X, UserCircle, BarChart3 } from "lucide-react";
+import { LayoutDashboard, ArrowDownLeft, ArrowUpRight, ReceiptText, Tags, Wallet, Menu, X, UserCircle, BarChart3, LogOut } from "lucide-react";
 
 const Dashboard = lazy(() => import("./pages/Dashboard"));
 const Transactions = lazy(() => import("./pages/Transactions"));
@@ -11,6 +11,9 @@ const UserGuide = lazy(() => import("./pages/UserGuide"));
 const Budget = lazy(() => import("./pages/Budget"));
 const Reports = lazy(() => import("./pages/Reports"));
 const Welcome = lazy(() => import("./pages/Welcome"));
+const Profile = lazy(() => import("./pages/Profile"));
+const AdminAuth = lazy(() => import("./pages/AdminAuth"));
+const AdminDashboard = lazy(() => import("./pages/AdminDashboard"));
 
 
 
@@ -33,6 +36,10 @@ function readStorage(key, fallback) {
 export default function App() {
   const [transactions, setTransactions] = useState([]);
   const [isAuthenticated, setIsAuthenticated] = useState(false);
+  const [isAdmin, setIsAdmin] = useState(false);
+  const [username, setUsername] = useState("");
+  const [userEmail, setUserEmail] = useState("");
+  const [profileMenuOpen, setProfileMenuOpen] = useState(false);
   const [authChecking, setAuthChecking] = useState(true);
   const [categories, setCategories] = useState(defaultCategories);
   const [categoryRecords, setCategoryRecords] = useState({
@@ -40,6 +47,7 @@ export default function App() {
     expense: []
   });
   const [mobileOpen, setMobileOpen] = useState(false);
+  const [sidebarCollapsed, setSidebarCollapsed] = useState(true);
   const location = useLocation();
   const navigate = useNavigate();
 
@@ -96,6 +104,20 @@ export default function App() {
 
       const data = await response.json();
       setTransactions(data);
+
+      const profileResponse = await fetch(
+        "http://localhost:8000/api/profile/",
+        { credentials: "include" }
+      );
+
+      if (profileResponse.ok) {
+        const profileData = await profileResponse.json();
+
+        setUsername(profileData.username);
+        setUserEmail(profileData.email);
+        setIsAdmin(profileData.is_admin);
+      }
+
       setIsAuthenticated(true);
       setAuthChecking(false);
     } catch (error) {
@@ -168,14 +190,22 @@ export default function App() {
     return { income, expense, balance: income - expense };
   }, [transactions]);
 
-  const navItems = [
-    { to: "/", label: "Dashboard", icon: LayoutDashboard, end: true },
-    { to: "/transactions", label: "Transactions", icon: ReceiptText },
-    { to: "/add-income", label: "Add income", icon: ArrowDownLeft },
-    { to: "/add-expense", label: "Add expense", icon: ArrowUpRight },
-    { to: "/categories", label: "Categories", icon: Tags },
-    { to: "/reports", label: "Reports", icon: BarChart3 }
-  ];
+  const navItems = isAdmin
+    ? [
+        {
+          to: "/admin-dashboard",
+          label: "Admin Dashboard",
+          icon: LayoutDashboard
+        }
+      ]
+    : [
+        { to: "/", label: "Dashboard", icon: LayoutDashboard, end: true },
+        { to: "/transactions", label: "Transactions", icon: ReceiptText },
+        { to: "/add-income", label: "Add income", icon: ArrowDownLeft },
+        { to: "/add-expense", label: "Add expense", icon: ArrowUpRight },
+        { to: "/categories", label: "Categories", icon: Tags },
+        { to: "/reports", label: "Reports", icon: BarChart3 }
+      ];
 
   if (authChecking) {
     return <div style={{ textAlign: "center", padding: "100px" }}>
@@ -193,6 +223,7 @@ export default function App() {
         <Routes>
           <Route path="/" element={<Welcome />} />
           <Route path="/account" element={<Auth />} />
+          <Route path="/admin" element={<AdminAuth />} />
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
       </Suspense>
@@ -201,41 +232,29 @@ export default function App() {
 
   return <div className="app-shell">
     {mobileOpen && <button className="mobile-backdrop" aria-label="Close menu" onClick={() => setMobileOpen(false)} />}
-    <aside className={`sidebar ${mobileOpen ? "sidebar-open" : ""}`}>
+    <aside className={`sidebar ${sidebarCollapsed ? "sidebar-collapsed" : ""} ${mobileOpen ? "sidebar-open" : ""}`}>
       
-<div className="brand">
-  <NavLink
-    to="/"
-    onClick={() => setMobileOpen(false)}
-    style={{
-      display: "flex",
-      alignItems: "center",
-      gap: "10px",
-      textDecoration: "none",
-      color: "inherit",
-      cursor: "pointer"
-    }}
-  >
-    <div className="brand-icon">
-      <Wallet size={21}/>
-    </div>
 
-    <div>
-      <strong>PennyWise</strong>
-      <small>PERSONAL FINANCE</small>
-    </div>
-  </NavLink>
 
-  <button
-    className="close-menu"
-    onClick={() => setMobileOpen(false)}
-  >
-    <X/>
-  </button>
-</div>
+
+      <button
+        className="sidebar-toggle"
+        onClick={() => setSidebarCollapsed(!sidebarCollapsed)}
+        title={sidebarCollapsed ? "Expand Sidebar" : "Collapse Sidebar"}
+      >
+        <Menu size={20} />
+        {!sidebarCollapsed && <span>Collapse Menu</span>}
+      </button>
+
 
       <div className="nav-caption">WORKSPACE</div>
-      <nav>{navItems.map(({to,label,icon:Icon,end}) => <NavLink key={to} to={to} end={end} className={({isActive}) => `nav-link ${isActive ? "active" : ""}`}><Icon size={19}/><span>{label}</span></NavLink>)}</nav>
+      <nav>{navItems.map(({to,label,icon:Icon,end}) => <NavLink
+        key={to}
+        to={to}
+        title={label}
+        end={end}
+        className={({isActive}) => `nav-link ${isActive ? "active" : ""}`}>
+      <Icon size={19}/><span>{label}</span></NavLink>)}</nav>
       <NavLink
         to="/guide"
         className="sidebar-note"
@@ -251,7 +270,9 @@ export default function App() {
   <p>Track every rupee. Make better decisions.</p>
 </NavLink>
       <NavLink to="/account" className="sidebar-footer">
-  <span className="avatar">U</span>
+  <span className="avatar">
+    {username ? username.charAt(0).toUpperCase() : "U"}
+  </span>
   <div>
     <strong>My Account</strong>
     <small>Personal workspace</small>
@@ -278,21 +299,76 @@ export default function App() {
 
     </aside>
     <main className="main-area">
-      <header className="topbar"><button className="menu-button" onClick={() => setMobileOpen(true)}><Menu/></button><div className="breadcrumb">Workspace <span>/</span> <strong>{navItems.find(n => n.to === location.pathname)?.label || (location.pathname.startsWith("/edit") ? "Edit transaction" : "Overview")}</strong></div><div className="topbar-right"><span className="today-label">{new Date().toLocaleDateString("en-IN",{weekday:"short",day:"numeric",month:"short",year:"numeric"})}</span><NavLink
-  to="/account"
-  className="avatar"
-  aria-label="My Account"
-  title="My Account"
-  style={{
-    textDecoration: "none",
-    display: "flex",
-    alignItems: "center",
-    justifyContent: "center",
-    cursor: "pointer"
-  }}
->
-  U
-</NavLink></div></header>
+      <header className="topbar"><button className="menu-button" onClick={() => setMobileOpen(true)}><Menu/></button>
+<div className="topbar-brand">
+  <div className="topbar-brand-icon">
+    <Wallet size={22} />
+  </div>
+
+  <div className="topbar-brand-text">
+    <strong>PennyWise</strong>
+    <small>PERSONAL FINANCE</small>
+  </div>
+</div>
+<div className="topbar-right"><span className="today-label">{new Date().toLocaleDateString("en-IN",{weekday:"short",day:"numeric",month:"short",year:"numeric"})}</span>
+      
+<div className="profile-menu-wrapper">
+  <button
+    className="avatar"
+    aria-label="My Account"
+    title="My Account"
+    onClick={() => setProfileMenuOpen(!profileMenuOpen)}
+    style={{
+      border: "none",
+      cursor: "pointer"
+    }}
+  >
+    {username ? username.charAt(0).toUpperCase() : "U"}
+  </button>
+
+  {profileMenuOpen && (
+    <div className="profile-dropdown">
+      <div className="profile-dropdown-header">
+        <div className="profile-dropdown-avatar">
+          {username ? username.charAt(0).toUpperCase() : "U"}
+        </div>
+        <div>
+          <strong>{username}</strong>
+          <small>{userEmail}</small>
+        </div>
+      </div>
+
+      <div className="profile-dropdown-divider"></div>
+
+        <button onClick={() => {
+          setProfileMenuOpen(false);
+          navigate("/account");
+        }}>
+          <UserCircle size={18} />
+          My Profile
+        </button>
+
+        <button onClick={() => {
+          setProfileMenuOpen(false);
+          navigate(isAdmin ? "/admin-dashboard" : "/");
+        }}>
+          <LayoutDashboard size={18} />
+          Dashboard
+        </button>
+
+        <div className="profile-dropdown-divider"></div>
+
+        <button className="profile-logout" onClick={() => {
+          setProfileMenuOpen(false);
+          handleLogout();
+        }}>
+          <LogOut size={18} />
+          Logout
+        </button>
+      </div>
+    )}
+  </div>
+</div></header>
       <div className="page-container">
 
         <Suspense fallback={
@@ -302,7 +378,14 @@ export default function App() {
         }>
         
         <Routes>
-          <Route path="/" element={<Dashboard transactions={transactions} totals={totals} />} />
+          <Route
+            path="/"
+            element={
+              isAdmin
+                ? <Navigate to="/admin-dashboard" replace />
+                : <Dashboard transactions={transactions} totals={totals} />
+            }
+          />
 
           <Route path="/transactions" element={<Transactions transactions={transactions} setTransactions={setTransactions} />} />
 
@@ -324,8 +407,8 @@ export default function App() {
             }
           />
 
-          <Route path="/account" element={<Auth />} />
-
+          <Route path="/account" element={<Profile onLogout={handleLogout} />} />
+          <Route path="/admin-dashboard" element={<AdminDashboard />} />
           <Route path="/guide" element={<UserGuide />} />
 
           <Route path="/budget" element={<Budget transactions={transactions} />} />

@@ -82,3 +82,18 @@ class Category(models.Model):
 
     def __str__(self):
         return f"{self.name} - {self.type}"
+
+
+
+
+class AdminProfile(models.Model):
+    user = models.OneToOneField(
+        User,
+        on_delete=models.CASCADE
+    )
+
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    def __str__(self):
+        return f"Admin - {self.user.username}"
+

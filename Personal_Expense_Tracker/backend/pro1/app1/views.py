@@ -1,18 +1,21 @@
 
 import json
 import re
+from django.conf import settings
+import secrets
 
 from decimal import Decimal, InvalidOperation
 from django.http import JsonResponse
 from django.utils.dateparse import parse_date
-
-from .models import Budget, Transaction, Category
+from django.utils import timezone
+from .models import Budget, Transaction, Category, AdminProfile
 from django.contrib.auth.models import User
 from django.contrib.auth import authenticate, login, logout
 from django.views.decorators.http import require_http_methods
 from django.middleware.csrf import get_token
 
 from django.views.decorators.csrf import ensure_csrf_cookie
+
 
 
 @ensure_csrf_cookie
@@ -166,6 +169,12 @@ def transaction_api(request):
                     {"error": "Invalid date format. Use YYYY-MM-DD"}, status=400
                 )
 
+            if transaction_date > timezone.localdate():
+                return JsonResponse(
+                    {"error": "Future dates are not allowed"},
+                    status=400
+                )    
+
             transaction = Transaction.objects.create(
                 user=request.user,
                 type=transaction_type,
@@ -225,6 +234,12 @@ def transaction_api(request):
 
             if new_date is None:
                 return JsonResponse({"error": "Invalid date format. Use YYYY-MM-DD"}, status=400)
+
+            if new_date > timezone.localdate():
+                return JsonResponse(
+                    {"error": "Future dates are not allowed"},
+                    status=400
+                )
 
             transaction.type = new_type
             transaction.title = new_title
@@ -398,6 +413,7 @@ def login_api(request):
 
 
 
+
 def logout_api(request):
 
     if request.method != "POST":
@@ -413,8 +429,208 @@ def logout_api(request):
     })
 
 
+@require_http_methods(["GET"])
+def profile_api(request):
+    if not request.user.is_authenticated:
+        return JsonResponse({"error": "Please login first"}, status=401)
 
-@require_http_methods(["GET", "POST", "PUT", "DELETE"])
+    is_admin = AdminProfile.objects.filter(
+        user=request.user
+    ).exists()
+
+    return JsonResponse({
+        "id": request.user.id,
+        "username": request.user.username,
+        "email": request.user.email,
+        "full_name": request.user.get_full_name(),
+        "is_admin": is_admin
+    })
+
+@require_http_methods(["POST"])
+def admin_register_api(request):
+    try:
+        data = json.loads(request.body)
+
+        username = data.get("username", "").strip()
+        email = data.get("email", "").strip()
+        password = data.get("password", "")
+        admin_code = data.get("admin_code", "")
+
+        if not secrets.compare_digest(
+            admin_code,
+            settings.ADMIN_REGISTRATION_CODE
+        ):
+            return JsonResponse(
+                {"error": "Invalid admin registration code"},
+                status=403
+            )
+
+        if not username or not email or not password:
+            return JsonResponse(
+                {"error": "All fields are required"},
+                status=400
+            )
+
+        if len(password) < 8:
+            return JsonResponse(
+                {"error": "Password must be at least 8 characters"},
+                status=400
+            )
+
+        if User.objects.filter(username=username).exists():
+            return JsonResponse(
+                {"error": "Username already exists"},
+                status=400
+            )
+
+        if User.objects.filter(email=email).exists():
+            return JsonResponse(
+                {"error": "Email already exists"},
+                status=400
+            )
+
+        user = User.objects.create_user(
+            username=username,
+            email=email,
+            password=password
+        )
+
+        AdminProfile.objects.create(user=user)
+
+        return JsonResponse({
+            "message": "Admin registration successful",
+            "id": user.id,
+            "username": user.username
+        }, status=201)
+
+    except json.JSONDecodeError:
+        return JsonResponse(
+            {"error": "Invalid JSON"},
+            status=400
+        )
+
+
+@require_http_methods(["POST"])
+def admin_login_api(request):
+    try:
+        data = json.loads(request.body)
+
+        username = data.get("username", "").strip()
+        password = data.get("password", "")
+
+        user = authenticate(
+            request,
+            username=username,
+            password=password
+        )
+
+        if user is None:
+            return JsonResponse(
+                {"error": "Invalid username or password"},
+                status=401
+            )
+
+        if not AdminProfile.objects.filter(user=user).exists():
+            return JsonResponse(
+                {"error": "You are not authorized as Admin"},
+                status=403
+            )
+
+        login(request, user)
+
+        return JsonResponse({
+            "message": "Admin login successful",
+            "id": user.id,
+            "username": user.username,
+            "is_admin": True
+        })
+
+    except json.JSONDecodeError:
+        return JsonResponse(
+            {"error": "Invalid JSON"},
+            status=400
+        )
+
+
+@require_http_methods(["GET"])
+def admin_dashboard_api(request):
+    if not request.user.is_authenticated:
+        return JsonResponse({"error": "Please login first"}, status=401)
+
+    if not AdminProfile.objects.filter(user=request.user).exists():
+        return JsonResponse({"error": "Admin access denied"}, status=403)
+
+    return JsonResponse({
+        "total_users": User.objects.count(),
+        "total_transactions": Transaction.objects.count(),
+        "total_categories": Category.objects.count(),
+    })
+
+
+@require_http_methods(["GET"])
+def admin_users_api(request):
+    if not request.user.is_authenticated:
+        return JsonResponse({"error": "Please login first"}, status=401)
+
+    if not AdminProfile.objects.filter(user=request.user).exists():
+        return JsonResponse({"error": "Admin access denied"}, status=403)
+
+    users = User.objects.all().order_by("-date_joined")
+
+    user_list = []
+
+    for user in users:
+        user_list.append({
+            "id": user.id,
+            "username": user.username,
+            "email": user.email,
+            "date_joined": user.date_joined.strftime("%Y-%m-%d"),
+            "is_active": user.is_active
+        })
+
+    return JsonResponse({"users": user_list})
+
+
+@require_http_methods(["POST"])
+def admin_toggle_user_api(request):
+    if not request.user.is_authenticated:
+        return JsonResponse({"error": "Please login first"}, status=401)
+
+    if not AdminProfile.objects.filter(user=request.user).exists():
+        return JsonResponse({"error": "Admin access denied"}, status=403)
+
+    try:
+        data = json.loads(request.body)
+
+        user_id = data.get("user_id")
+        is_active = data.get("is_active")
+
+        if not user_id or not isinstance(is_active, bool):
+            return JsonResponse({"error": "Invalid data"}, status=400)
+
+        user = User.objects.get(id=user_id)
+
+        if user.id == request.user.id:
+            return JsonResponse(
+                {"error": "You cannot deactivate your own account"},
+                status=400
+            )
+
+        user.is_active = is_active
+        user.save()
+
+        return JsonResponse({
+            "message": "User status updated successfully",
+            "is_active": user.is_active
+        })
+
+    except User.DoesNotExist:
+        return JsonResponse({"error": "User not found"}, status=404)
+
+    except (ValueError, json.JSONDecodeError):
+        return JsonResponse({"error": "Invalid JSON"}, status=400)
+
+
 def category_api(request):
 
     if not request.user.is_authenticated:

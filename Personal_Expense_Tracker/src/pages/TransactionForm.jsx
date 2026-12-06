@@ -21,6 +21,7 @@ export default function TransactionForm({
   const { id } = useParams();
   const navigate = useNavigate();
   const editing = Boolean(id);
+  const today = new Date().toLocaleDateString("en-CA");
 
   const existing = editing
     ? transactions.find(t => String(t.id) === id)
@@ -292,6 +293,7 @@ export default function TransactionForm({
               type="date"
               name="date"
               value={form.date}
+              max={today}
               onChange={change}
               required
             />

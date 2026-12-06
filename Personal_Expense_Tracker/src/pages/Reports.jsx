@@ -66,6 +66,11 @@ export default function Reports({ transactions = [] }) {
       maximumFractionDigits: 0
     }).format(Number(amount) || 0);
 
+   const formatPdfAmount = amount =>
+    "Rs. " + new Intl.NumberFormat("en-IN", {
+      maximumFractionDigits: 0
+    }).format(Number(amount) || 0); 
+
   const monthLabel = selectedMonth
     ? new Date(`${selectedMonth}-02T00:00:00`).toLocaleDateString(
         "en-IN",
@@ -103,47 +108,52 @@ export default function Reports({ transactions = [] }) {
   };
 
   const downloadPDF = async () => {
-    const [{ default: jsPDF }, { default: autoTable }] = await Promise.all([
-      import("jspdf"),
-      import("jspdf-autotable")
-    ]);
-    
-    const doc = new jsPDF();
+    try {
+      const [{ default: jsPDF }, { default: autoTable }] = await Promise.all([
+        import("jspdf"),
+        import("jspdf-autotable")
+      ]);
 
-    doc.setFontSize(20);
-    doc.text("PennyWise - Monthly Report", 14, 20);
+      const doc = new jsPDF();
 
-    doc.setFontSize(12);
-    doc.text(`Month: ${selectedMonth}`, 14, 30);
+      doc.setFontSize(20);
+      doc.text("PennyWise - Monthly Report", 14, 20);
 
-    autoTable(doc, {
-      startY: 40,
-      head: [["Summary", "Amount"]],
-      body: [
-        ["Total Income", formatAmount(report.income)],
-        ["Total Expenses", formatAmount(report.expense)],
-        ["Net Savings", formatAmount(report.savings)]
-      ],
-      headStyles: { fillColor: [64, 89, 216] }
-    });
+      doc.setFontSize(12);
+      doc.text(`Month: ${selectedMonth}`, 14, 30);
 
-    autoTable(doc, {
-      startY: doc.lastAutoTable.finalY + 10,
-      head: [["Date", "Type", "Category", "Amount", "Description"]],
-      body: filteredTransactions.map(t => [
-        t.date || "",
-        t.type || "",
-        t.category || "",
-        formatAmount(Number(t.amount)),
-        t.description || ""
-      ]),
-      styles: { fontSize: 8 },
-      headStyles: { fillColor: [64, 89, 216] }
-    });
+      autoTable(doc, {
+        startY: 40,
+        head: [["Summary", "Amount"]],
+        body: [
+          ["Total Income", formatPdfAmount(report.income)],
+          ["Total Expenses", formatPdfAmount(report.expense)],
+          ["Net Savings", formatPdfAmount(report.savings)]
+        ],
+        headStyles: { fillColor: [64, 89, 216] }
+      });
 
-    doc.save(`PennyWise-Report-${selectedMonth}.pdf`);
+      autoTable(doc, {
+        startY: doc.lastAutoTable.finalY + 10,
+        head: [["Date", "Type", "Category", "Amount", "Description"]],
+        body: filteredTransactions.map(t => [
+          t.date || "",
+          t.type || "",
+          t.category || "",
+          formatPdfAmount(Number(t.amount)),
+          t.description || ""
+        ]),
+        styles: { fontSize: 8 },
+        headStyles: { fillColor: [64, 89, 216] }
+      });
+
+      doc.save(`PennyWise-Report-${selectedMonth}.pdf`);
+
+    } catch (error) {
+      console.error("PDF Download Error:", error);
+      alert("PDF download failed: " + error.message);
+    }
   };
-
   return (
     <div className="page-content reports-page">
 
