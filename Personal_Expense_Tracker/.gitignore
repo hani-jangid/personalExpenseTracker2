@@ -22,3 +22,18 @@ dist-ssr
 *.njsproj
 *.sln
 *.sw?
+
+
+# Environment variables and secrets
+.env
+backend/.env
+backend/pro1/.env
+
+# Python virtual environment
+venv/
+backend/pro1/venv/
+
+# Python cache files
+__pycache__/
+*.py[cod]
+
