@@ -12,6 +12,8 @@ import {
   Sparkles
 } from "lucide-react";
 
+import API_BASE_URL from "../api";
+
 export default function TransactionForm({
   type: fixedType,
   categories,
@@ -98,7 +100,7 @@ export default function TransactionForm({
 
     try {
       const csrfResponse = await fetch(
-        "http://localhost:8000/api/csrf/",
+        `${API_BASE_URL}/api/csrf/`,
         { credentials: "include" }
       );
 
@@ -109,7 +111,7 @@ export default function TransactionForm({
       }
 
       const response = await fetch(
-        "http://localhost:8000/api/transactions/",
+        `${API_BASE_URL}/api/transactions/`,
         {
           method: editing ? "PUT" : "POST",
           credentials: "include",

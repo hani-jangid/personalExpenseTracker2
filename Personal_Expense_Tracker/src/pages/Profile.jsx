@@ -11,7 +11,9 @@ import {
   Sparkles
 } from "lucide-react";
 
-const API_URL = "http://localhost:8000/api";
+import API_BASE_URL from "../api";
+
+const API_URL = `${API_BASE_URL}/api`;
 
 export default function Profile({ onLogout }) {
   const [profile, setProfile] = useState(null);

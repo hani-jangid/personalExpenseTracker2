@@ -1,3 +1,4 @@
+import API_BASE_URL from "./api";
 import { lazy, Suspense, useEffect, useMemo, useState } from "react";
 import { NavLink, Navigate, Route, Routes, useLocation, useNavigate } from "react-router-dom";
 import { LayoutDashboard, ArrowDownLeft, ArrowUpRight, ReceiptText, Tags, Wallet, Menu, X, UserCircle, BarChart3, LogOut } from "lucide-react";
@@ -53,13 +54,13 @@ export default function App() {
 
   const handleLogout = async () => {
     try {
-      const csrfResponse = await fetch("http://localhost:8000/api/csrf/", {
+      const csrfResponse = await fetch(`${API_BASE_URL}/api/csrf/`, {
         credentials: "include"
       });
 
       const csrfData = await csrfResponse.json();
 
-      const response = await fetch("http://localhost:8000/api/logout/", {
+      const response = await fetch(`${API_BASE_URL}/api/logout/`, {
         method: "POST",
         credentials: "include",
         headers: {
@@ -87,7 +88,7 @@ export default function App() {
   const loadTransactions = async () => {
     try {
       const response = await fetch(
-        "http://localhost:8000/api/transactions/",
+        `${API_BASE_URL}/api/transactions/`,
         { credentials: "include" }
       );
 
@@ -106,7 +107,7 @@ export default function App() {
       setTransactions(data);
 
       const profileResponse = await fetch(
-        "http://localhost:8000/api/profile/",
+        `${API_BASE_URL}/api/profile/`,
         { credentials: "include" }
       );
 
@@ -145,7 +146,7 @@ export default function App() {
   const loadCategories = async () => {
     try {
       const response = await fetch(
-        "http://localhost:8000/api/categories/",
+        `${API_BASE_URL}/api/categories/`,
         { credentials: "include" }
       );
 

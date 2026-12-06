@@ -13,6 +13,8 @@ import {
   ArrowRight
 } from "lucide-react";
 
+import API_BASE_URL from "../api";
+
 export default function Categories({
   categories,
   setCategories,
@@ -42,7 +44,7 @@ export default function Categories({
 
     try {
       const csrfResponse = await fetch(
-        "http://localhost:8000/api/csrf/",
+        `${API_BASE_URL}/api/csrf/`,
         { credentials: "include" }
       );
 
@@ -53,7 +55,7 @@ export default function Categories({
       }
 
       const response = await fetch(
-        "http://localhost:8000/api/categories/",
+        `${API_BASE_URL}/api/categories/`,
         {
           method: "POST",
           credentials: "include",
@@ -122,7 +124,7 @@ export default function Categories({
 
     try {
       const csrfResponse = await fetch(
-        "http://localhost:8000/api/csrf/",
+        `${API_BASE_URL}/api/csrf/`,
         { credentials: "include" }
       );
 
@@ -133,7 +135,7 @@ export default function Categories({
       }
 
       const response = await fetch(
-        "http://localhost:8000/api/categories/",
+        `${API_BASE_URL}/api/categories/`,
         {
           method: "PUT",
           credentials: "include",
@@ -192,7 +194,7 @@ export default function Categories({
 
     try {
       const csrfResponse = await fetch(
-        "http://localhost:8000/api/csrf/",
+        `${API_BASE_URL}/api/csrf/`,
         { credentials: "include" }
       );
 
@@ -203,7 +205,7 @@ export default function Categories({
       }
 
       const response = await fetch(
-        "http://localhost:8000/api/categories/",
+        `${API_BASE_URL}/api/categories/`,
         {
           method: "DELETE",
           credentials: "include",

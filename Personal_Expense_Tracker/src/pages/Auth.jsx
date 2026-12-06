@@ -14,7 +14,9 @@ import {
   Sparkles
 } from "lucide-react";
 
-const API = "http://localhost:8000/api";
+import API_BASE_URL from "../api";
+
+const API = `${API_BASE_URL}/api`;
 
 export default function Auth() {
   const [isLogin, setIsLogin] = useState(true);

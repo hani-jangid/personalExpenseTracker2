@@ -13,7 +13,9 @@ import {
   IndianRupee
 } from "lucide-react";
 
-const API_URL = "http://localhost:8000/api/budget/";
+import API_BASE_URL from "../api";
+
+const API_URL = `${API_BASE_URL}/api/budget/`;
 
 export default function Budget({ transactions }) {
   const navigate = useNavigate();
@@ -92,7 +94,7 @@ export default function Budget({ transactions }) {
 
     try {
       const csrfResponse = await fetch(
-        "http://localhost:8000/api/csrf/",
+        `${API_BASE_URL}/api/csrf/`,
         { credentials: "include" }
       );
 

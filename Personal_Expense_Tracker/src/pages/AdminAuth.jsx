@@ -2,6 +2,8 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { ShieldCheck, LockKeyhole, ArrowLeft } from "lucide-react";
+import API_BASE_URL from "../api";
+
 
 export default function AdminAuth() {
   const [isLogin, setIsLogin] = useState(false);
@@ -21,7 +23,7 @@ export default function AdminAuth() {
 
     try {
       const csrfResponse = await fetch(
-        "http://localhost:8000/api/csrf/",
+        `${API_BASE_URL}/api/csrf/`,
         { credentials: "include" }
       );
 
@@ -36,7 +38,7 @@ export default function AdminAuth() {
         : { username, email, password, admin_code: adminCode };
 
       const response = await fetch(
-        `http://localhost:8000/api/admin/${endpoint}`,
+        `${API_BASE_URL}/api/admin/${endpoint}`,
         {
           method: "POST",
           credentials: "include",

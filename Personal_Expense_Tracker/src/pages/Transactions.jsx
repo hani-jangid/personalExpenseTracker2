@@ -8,6 +8,7 @@ import {
 } from "lucide-react";
 import TransactionTable from "../components/TransactionTable";
 import { formatMoney } from "../components/StatCard";
+import API_BASE_URL from "../api";
 
 export default function Transactions({transactions,setTransactions}) {
   const [search,setSearch]=useState(""); const [type,setType]=useState("all");
@@ -21,7 +22,7 @@ const remove = async (id) => {
   try {
     // Get fresh CSRF token
     const csrfResponse = await fetch(
-      "http://localhost:8000/api/csrf/",
+      `${API_BASE_URL}/api/csrf/`,
       { credentials: "include" }
     );
 
@@ -33,7 +34,7 @@ const remove = async (id) => {
 
     // Delete transaction from database
     const response = await fetch(
-      "http://localhost:8000/api/transactions/",
+      `${API_BASE_URL}/api/transactions/`,
       {
         method: "DELETE",
         credentials: "include",
